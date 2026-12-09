@@ -54,7 +54,7 @@ Buka **Pengaturan → Pemeriksaan keamanan** (admin). Semua butir harus hijau: p
 6. Peserta membuka latihan dan klik **Saya siap**. Tombol **Mulai latihan** aktif setelah semua peserta siap.
 7. Keputusan, eskalasi, dan chat tim Pemkot terpisah dari Pemkab: Sekda Pemkab tidak bisa menyetujui keputusan Pemkot.
 
-Peserta demo Pemkab sudah diterima dan berstatus siap, jadi latihan DEMO bisa langsung dimulai selama belum ada pelamar baru yang diterima. Di latihan demo, peran *Pimpinan Daerah* wajib, jadi tim Pemkot perlu anggota dengan peran itu. Sekda adalah koordinator tim Pemkab.
+Peserta demo Pemkab sudah diterima dan berstatus siap, jadi latihan DEMO bisa langsung dimulai selama belum ada pelamar baru yang diterima. Setelah latihan DEMO di-**Reset**, akun demo Pemkab otomatis siap lagi, sedangkan peserta lain yang ikut latihan DEMO perlu menekan **Saya siap** kembali. Di latihan demo, peran *Pimpinan Daerah* wajib, jadi tim Pemkot perlu anggota dengan peran itu. Sekda adalah koordinator tim Pemkab.
 
 ## Fitur
 

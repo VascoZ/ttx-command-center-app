@@ -130,7 +130,7 @@ router.put(
 );
 
 // ---------- Pemeriksaan keamanan (admin) ----------
-const DEMO_EMAILS = ['fasilitator@ttx.local', 'evaluator@ttx.local', 'sekda@ttx.local', 'kominfo@ttx.local', 'csirt@ttx.local', 'humas@ttx.local', 'hukum@ttx.local', 'dukcapil@ttx.local'];
+const { DEMO_EMAILS } = require('../demo');
 
 function latestBackup(dir) {
   try {

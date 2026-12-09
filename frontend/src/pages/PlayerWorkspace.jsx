@@ -209,7 +209,8 @@ export default function PlayerWorkspace({ ex }) {
   });
   useSocketEvent('decision:new', (d) => {
     if (d.exercise_id === ex.id && d.status === 'pending' && ex.me.can_approve && d.user_id !== ex.me.user_id) {
-      toast({ title: 'Keputusan menunggu persetujuan Anda', body: d.decision, kind: 'warn' });
+      // tampil lebih lama dari notifikasi biasa: pimpinan perlu sempat membacanya walau sedang di tab lain
+      toast({ title: 'Keputusan menunggu persetujuan Anda', body: d.decision, kind: 'warn', duration: 12000 });
       beep();
     }
   });

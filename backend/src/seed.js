@@ -83,16 +83,7 @@ async function seedTemplates() {
   console.log(`[seed] ${TEMPLATE_PLAN.length} template skenario ${n.n > 0 ? 'diperbarui' : 'dibuat'} (versi ${TEMPLATE_VERSION})`);
 }
 
-const DEMO_USERS = [
-  ['fasilitator@ttx.local', 'Fasilitator Demo', 'facilitator', null, null],
-  ['evaluator@ttx.local', 'Evaluator Demo', 'evaluator', null, null],
-  ['sekda@ttx.local', 'Budi Santoso (Sekda)', 'player', 'leader', 'Pemkab Sukamaju'],
-  ['kominfo@ttx.local', 'Sari Wulandari (Kadis Kominfo)', 'player', 'it_head', 'Pemkab Sukamaju'],
-  ['csirt@ttx.local', 'Andi Pratama (CSIRT)', 'player', 'tech', 'Pemkab Sukamaju'],
-  ['humas@ttx.local', 'Rina Anggraini (Humas)', 'player', 'comms', 'Pemkab Sukamaju'],
-  ['hukum@ttx.local', 'Dodi Hermawan (Hukum)', 'player', 'legal', 'Pemkab Sukamaju'],
-  ['dukcapil@ttx.local', 'Maya Lestari (Dukcapil)', 'player', 'ops', 'Pemkab Sukamaju'],
-];
+const { DEMO_USERS } = require('./demo');
 
 async function seedDemo() {
   if (String(process.env.SEED_DEMO || 'true').toLowerCase() !== 'true') return;
@@ -125,7 +116,8 @@ async function seedDemo() {
     const presetRoles = (await c.query('SELECT id, code FROM player_roles WHERE preset_id=$1', [presetId])).rows;
     const exRoles = (await c.query('SELECT id, code FROM exercise_roles WHERE exercise_id=$1', [ex.id])).rows;
     // Latihan demo sudah dipublikasikan; peserta Pemkab sudah diterima dan siap agar alur demo bisa langsung dimulai.
-    await c.query('UPDATE exercises SET published_at=now(), briefing=$2 WHERE id=$1', [
+    // is_demo: saat latihan ini di-reset, akun demo Pemkab otomatis siap lagi (lihat route reset)
+    await c.query('UPDATE exercises SET published_at=now(), is_demo=TRUE, briefing=$2 WHERE id=$1', [
       ex.id,
       'Latihan berlangsung sekitar 3 jam waktu simulasi. Jawab setiap inject sesuai kewenangan peran Anda, ajukan keputusan penting ke pimpinan, dan gunakan chat tim untuk koordinasi. Tidak ada jawaban benar atau salah. Fokus latihan ini adalah proses dan koordinasi.',
     ]);

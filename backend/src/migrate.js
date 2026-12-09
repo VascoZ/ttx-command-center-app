@@ -433,6 +433,21 @@ UPDATE scenario_injects SET content=regexp_replace(regexp_replace(regexp_replace
  WHERE content LIKE '% — %';
 `,
   },
+  {
+    // Penanda latihan DEMO buatan seed. Reset latihan demo mengembalikan akun demo ke status siap,
+    // agar alur "coba dalam 5 menit" di README tetap jalan setelah latihan demo pernah di-reset.
+    name: '008_latihan_demo',
+    sql: `
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE exercises SET is_demo=TRUE
+ WHERE title LIKE 'DEMO%' AND created_by=(SELECT id FROM users WHERE email='fasilitator@ttx.local');
+UPDATE exercise_members m SET ready_at=now()
+  FROM exercises e, users u
+ WHERE e.id=m.exercise_id AND u.id=m.user_id AND e.is_demo AND e.status='draft'
+   AND m.role='player' AND m.ready_at IS NULL
+   AND u.email IN ('sekda@ttx.local','kominfo@ttx.local','csirt@ttx.local','humas@ttx.local','hukum@ttx.local','dukcapil@ttx.local');
+`,
+  },
 ];
 
 async function migrate() {

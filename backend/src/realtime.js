@@ -92,7 +92,21 @@ const emit = {
   teamRole: (id, teamId, roleId, ev, data) => io && teamId && roleId && io.to(`ex:${id}:team:${teamId}:role:${roleId}`).emit(ev, data),
   approvers: (id, teamId, ev, data) => io && io.to(`ex:${id}:approvers:${teamId || 'none'}`).emit(ev, data),
   user: (uid, ev, data) => io && io.to(`user:${uid}`).emit(ev, data),
+  /**
+   * Kirim sekali ke gabungan beberapa room. Socket yang menjadi anggota lebih dari satu room
+   * (mis. penyetuju yang juga anggota tim) hanya menerima event satu kali, bukan berulang.
+   */
+  rooms: (list, ev, data) => {
+    const rooms = list.filter(Boolean);
+    if (io && rooms.length) io.to(rooms).emit(ev, data);
+  },
 };
+emit.rooms.staff = (id) => `ex:${id}:staff`;
+emit.rooms.team = (id, teamId) => teamId && `ex:${id}:team:${teamId}`;
+emit.rooms.role = (id, roleId) => roleId && `ex:${id}:role:${roleId}`;
+emit.rooms.teamRole = (id, teamId, roleId) => teamId && roleId && `ex:${id}:team:${teamId}:role:${roleId}`;
+emit.rooms.approvers = (id, teamId) => `ex:${id}:approvers:${teamId || 'none'}`;
+emit.rooms.user = (uid) => uid && `user:${uid}`;
 
 /** Catat event timeline + kirim ke staf. */
 async function logEvent(exerciseId, type, payload = {}, userId = null, simSec = null) {

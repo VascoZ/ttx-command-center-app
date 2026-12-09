@@ -33,10 +33,9 @@ async function decisionById(did) {
 }
 
 function emitDecision(d, ev) {
-  emit.staff(d.exercise_id, ev, d);
-  emit.team(d.exercise_id, d.team_id, ev, d);
-  emit.approvers(d.exercise_id, d.team_id, ev, d);
-  if (d.user_id) emit.user(d.user_id, ev, d);
+  const r = emit.rooms;
+  // satu kali kirim ke gabungan room: penyetuju yang juga anggota tim tidak menerima notifikasi ganda
+  r([r.staff(d.exercise_id), r.team(d.exercise_id, d.team_id), r.approvers(d.exercise_id, d.team_id), r.user(d.user_id)], ev, d);
 }
 
 router.get(
@@ -272,11 +271,10 @@ const ESC_SQL = `
     LEFT JOIN users a ON a.id=e.acknowledged_by`;
 
 function emitEscalation(e, ev) {
-  emit.staff(e.exercise_id, ev, e);
+  const r = emit.rooms;
   // eskalasi dari anggota tim hanya sampai ke pemegang peran tujuan di tim (instansi) yang sama
-  if (e.team_id) emit.teamRole(e.exercise_id, e.team_id, e.to_role_id, ev, e);
-  else emit.role(e.exercise_id, e.to_role_id, ev, e);
-  if (e.from_user_id) emit.user(e.from_user_id, ev, e);
+  const target = e.team_id ? r.teamRole(e.exercise_id, e.team_id, e.to_role_id) : r.role(e.exercise_id, e.to_role_id);
+  r([r.staff(e.exercise_id), target, r.user(e.from_user_id)], ev, e);
 }
 
 router.get(

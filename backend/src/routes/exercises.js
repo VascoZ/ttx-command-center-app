@@ -7,6 +7,7 @@ const { simSeconds, publicState } = require('../simclock');
 const { emit, logEvent, presenceList } = require('../realtime');
 const { dispatchInject, wake } = require('../scheduler');
 const { roleFields } = require('./roles');
+const { DEMO_EMAILS } = require('../demo');
 
 const router = express.Router(); // /api/exercises
 const misc = express.Router(); // /api (teams, exercise-roles, exercise-injects, ...)
@@ -161,6 +162,7 @@ router.delete(
     const ctx = await ctxFor(req, exId);
     if (!(ctx.isAdmin || ctx.ex.created_by === req.user.id)) forbid('Hanya admin atau pembuat latihan yang dapat menghapus');
     await query('DELETE FROM exercises WHERE id=$1', [exId]);
+    await query('DELETE FROM settings WHERE key=$1', [`aar:${exId}`]);
     await audit(req, 'delete', 'exercise', exId, { title: ctx.ex.title });
     emit.ex(exId, 'exercise:deleted', { id: exId });
     res.json({ ok: true });
@@ -316,6 +318,8 @@ router.post(
       for (const t of ['responses', 'decisions', 'messages', 'statements', 'escalations', 'observations', 'scores', 'feedback', 'events']) {
         await c.query(`DELETE FROM ${t} WHERE exercise_id=$1`, [exId]);
       }
+      // ringkasan eksekutif AAR meringkas data yang baru saja dihapus, jadi ikut dihapus
+      await c.query('DELETE FROM settings WHERE key=$1', [`aar:${exId}`]);
       await c.query(`DELETE FROM exercise_injects WHERE exercise_id=$1 AND adhoc`, [exId]);
       await c.query(`UPDATE exercise_injects SET status='scheduled', sent_at=NULL, sim_sent_sec=NULL WHERE exercise_id=$1`, [exId]);
       await c.query(
@@ -324,6 +328,15 @@ router.post(
       );
       // gladi ulang: peserta perlu menyatakan siap lagi
       await c.query('UPDATE exercise_members SET ready_at=NULL WHERE exercise_id=$1', [exId]);
+      // Latihan DEMO: akun demo bawaan langsung siap lagi agar alur "coba dalam 5 menit" tetap jalan.
+      // Peserta sungguhan yang ikut latihan demo tetap harus menyatakan siap sendiri.
+      if (ctx.ex.is_demo) {
+        await c.query(
+          `UPDATE exercise_members m SET ready_at=now() FROM users u
+            WHERE u.id=m.user_id AND m.exercise_id=$1 AND m.role='player' AND u.email = ANY($2)`,
+          [exId, DEMO_EMAILS]
+        );
+      }
     });
     await audit(req, 'reset', 'exercise', exId);
     const ex = await one('SELECT * FROM exercises WHERE id=$1', [exId]);
