@@ -85,7 +85,7 @@ function Actions({ exId, list, setList, canEdit }) {
     if (r) setList((l) => l.map((x) => (x.id === r.id ? r : x)));
   };
   return (
-    <div className="card">
+    <div className="card report-section" id="lap-rencana">
       <div className="card-head"><h2>Rencana perbaikan (improvement plan)</h2></div>
       {list.length === 0 ? <Empty>Belum ada rencana perbaikan.</Empty> : (
         <div className="table-wrap">
@@ -227,7 +227,14 @@ export default function Report() {
         </div>
       </div>
 
-      <div className="grid g4 kpis">
+      {/* daftar isi: laporan panjang, dipakai saat rapat evaluasi untuk lompat ke bagian tertentu */}
+      <nav className="toc no-print" aria-label="Bagian laporan">
+        {[['lap-ringkasan', 'Ringkasan'], ['lap-temuan', 'Temuan'], ['lap-skor', 'Skor objective'], ['lap-peran', 'Rekap peran'], ['lap-inject', 'Inject'], ['lap-keputusan', 'Keputusan'], ['lap-observasi', 'Observasi'], ['lap-rencana', 'Rencana perbaikan']].map(([sid, l]) => (
+          <a key={sid} href={`#${sid}`} onClick={(e) => { e.preventDefault(); document.getElementById(sid)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{l}</a>
+        ))}
+      </nav>
+
+      <div className="grid g4 kpis report-section" id="lap-ringkasan">
         <Kpi label="Inject dijawab" value={`${s.injects_answered}/${s.injects_requiring_response}`} />
         <Kpi label="Tingkat respons" value={s.response_rate} unit="%" />
         <Kpi label="Rata-rata waktu respons" value={s.avg_response_min} unit="menit" />
@@ -240,7 +247,7 @@ export default function Report() {
 
       <Narrative exId={id} narrative={rep.narrative} canEdit={canEdit} onChange={(n) => setData((r) => ({ ...r, narrative: n }))} />
 
-      <div className="grid g3">
+      <div className="grid g3 report-section" id="lap-temuan">
         <div className="card">
           <div className="card-head"><h2 style={{ color: 'var(--good-text)' }}>Kekuatan</h2></div>
           <div className="card-body">
@@ -276,7 +283,7 @@ export default function Report() {
 
       <div className="split">
         <div className="main-col">
-          <div className="card">
+          <div className="card report-section" id="lap-skor">
             <div className="card-head"><h2>Skor objective</h2></div>
             <div className="card-body col">
               {rep.objectives.length === 0 && <span className="muted small">Tidak ada objective.</span>}
@@ -309,8 +316,8 @@ export default function Report() {
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-head"><h2>Rekap per peran player</h2></div>
+      <div className="card report-section" id="lap-peran">
+        <div className="card-head"><h2>Rekap per peran peserta</h2></div>
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 860 }}>
             <thead><tr><th>Peran</th><th>Peserta</th><th>Inject diterima</th><th>Respons</th><th>Rata-rata respons</th><th>Keputusan</th><th>Persetujuan</th><th>Rata-rata persetujuan</th><th>Pernyataan</th><th>Eskalasi (kirim/terima)</th></tr></thead>
@@ -334,7 +341,7 @@ export default function Report() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card report-section" id="lap-inject">
         <div className="card-head"><h2>Inject</h2></div>
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 760 }}>
@@ -357,7 +364,7 @@ export default function Report() {
       </div>
 
       <div className="grid g2">
-        <div className="card">
+        <div className="card report-section" id="lap-keputusan">
           <div className="card-head"><h2>Log keputusan</h2></div>
           <div className="card-scroll">
             {rep.decisions.length === 0 ? <Empty>Tidak ada keputusan.</Empty> : (
@@ -399,7 +406,7 @@ export default function Report() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card report-section" id="lap-observasi">
         <div className="card-head"><h2>Observasi evaluator</h2></div>
         <div className="card-scroll">
           {rep.observations.length === 0 ? <Empty>Tidak ada observasi.</Empty> : (

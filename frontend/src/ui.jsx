@@ -46,7 +46,23 @@ const P = {
   // dokumen bergaris: menyusun teks narasi laporan
   fileText: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h8M8 9h2',
   expand: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
+  back: 'M15 18l-6-6 6-6',
 };
+
+/** true bila media query cocok, mis. useMedia('(max-width: 860px)') untuk tata letak ponsel. */
+export function useMedia(query) {
+  const get = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia(query).matches;
+  const [match, setMatch] = useState(get);
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return match;
+}
 export function Icon({ name, size = 16, className, title }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden={title ? undefined : 'true'} role={title ? 'img' : undefined}>

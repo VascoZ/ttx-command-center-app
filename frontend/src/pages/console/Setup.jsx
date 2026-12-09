@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useAsync, useAction, useConfirm, useToast, Modal, Field, Icon, Empty, DataState } from '../../ui';
 import { MEMBER_ROLE, fmtDateTime } from '../../format';
@@ -33,20 +33,52 @@ function useForm(init) {
   return [f, set, setF];
 }
 
+// Datetime lokal untuk <input type="datetime-local"> (toISOString memakai UTC dan menggeser jam).
+const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+/** Info latihan tersimpan otomatis saat kolom ditinggalkan, sama seperti isian lain di tab Persiapan. */
 function InfoCard({ ex }) {
-  const [f, set] = useForm({
+  const initial = {
     title: ex.title,
     description: ex.description || '',
     narrative: ex.narrative || '',
     duration_min: ex.duration_min,
-    scheduled_for: ex.scheduled_for ? new Date(ex.scheduled_for).toISOString().slice(0, 16) : '',
+    scheduled_for: toLocalInput(ex.scheduled_for),
     briefing: ex.briefing || '',
-  });
-  const [run, busy] = useAction();
-  const save = () => run(() => api.put(`/exercises/${ex.id}`, { ...f, scheduled_for: f.scheduled_for ? new Date(f.scheduled_for).toISOString() : null }), 'Info latihan disimpan');
+  };
+  const [f, set] = useForm(initial);
+  const saved = useRef(initial);
+  const [status, setStatus] = useState(null); // null | 'saving' | Date | Error
+  const save = async () => {
+    if (JSON.stringify(f) === JSON.stringify(saved.current)) return;
+    if (!f.title.trim()) return setStatus(new Error('Judul wajib diisi'));
+    setStatus('saving');
+    try {
+      await api.put(`/exercises/${ex.id}`, { ...f, scheduled_for: f.scheduled_for ? new Date(f.scheduled_for).toISOString() : null });
+      saved.current = f;
+      setStatus(new Date());
+    } catch (e) {
+      setStatus(e);
+    }
+    return undefined;
+  };
+  const statusText = status === 'saving'
+    ? 'Menyimpan…'
+    : status instanceof Error
+      ? `Gagal menyimpan: ${status.message}`
+      : status
+        ? `Tersimpan ${status.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`
+        : 'Tersimpan otomatis saat kolom ditinggalkan';
   return (
-    <div className="card">
-      <div className="card-head"><h2 className="grow">Info latihan</h2><button className="btn btn-sm btn-primary" disabled={busy} onClick={save}>Simpan</button></div>
+    <div className="card" onBlur={save}>
+      <div className="card-head">
+        <h2 className="grow">Info latihan</h2>
+        <span className={`small ${status instanceof Error ? '' : 'muted'}`} style={status instanceof Error ? { color: 'var(--bad-text)' } : undefined} role="status">{statusText}</span>
+      </div>
       <div className="card-body col">
         <Field label="Judul"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid g2">
@@ -505,38 +537,67 @@ export default function Setup({ ex }) {
     const mem = ex.members.filter((m) => m.role === 'player' && m.team_id === t.id);
     return mem.length ? ex.roles.filter((r) => r.required && !mem.some((m) => m.exercise_role_id === r.id)).map((r) => `${t.name} (${r.name})`) : [];
   });
+  const evaluators = ex.members.filter((m) => m.role === 'evaluator').length;
+  // Langkah mengikuti urutan kerja: isi info, susun peran, publikasikan, lalu kelola peserta.
+  // Setiap butir: [teks, beres?]. Butir opsional ditandai beres agar tidak menahan status langkah.
+  const steps = [
+    {
+      id: 'step-info', title: 'Info dan briefing',
+      items: [[ex.briefing ? 'Briefing peserta sudah diisi' : 'Briefing peserta belum diisi', !!ex.briefing], [ex.scheduled_for ? `Jadwal ${fmtDateTime(ex.scheduled_for)}` : 'Belum dijadwalkan (opsional)', true]],
+    },
+    {
+      id: 'step-peran', title: 'Peran dan objective',
+      items: [[`${ex.roles.length} peran peserta`, ex.roles.length > 0], [`${ex.objectives.length} objective`, ex.objectives.length > 0]],
+    },
+    {
+      id: 'step-publikasi', title: 'Publikasi',
+      items: [[ex.published_at ? 'Dipublikasikan' : 'Belum dipublikasikan', !!ex.published_at], [ex.auto_accept ? 'Lamaran diterima otomatis' : 'Lamaran diterima manual', true]],
+    },
+    {
+      id: 'step-peserta', title: 'Peserta dan kesiapan',
+      items: [
+        [`${ready}/${players} peserta siap`, players > 0 && ready === players],
+        [missingReq.length ? `Peran wajib kosong: ${missingReq.join(', ')}` : 'Peran wajib terisi', !missingReq.length],
+        ...(unassigned ? [[`${unassigned} peserta tanpa peran`, false]] : []),
+        ...(noTeam ? [[`${noTeam} peserta tanpa tim`, false]] : []),
+        [`${evaluators} evaluator`, evaluators > 0],
+      ],
+    },
+  ];
+  const go = (sid) => document.getElementById(sid)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <div className="stack">
-      <div className="card card-pad">
-        <h2>Daftar periksa sebelum mulai</h2>
-        <div className="checklist mt">
-          <span className="row"><Icon name={ex.published_at ? 'check' : 'alert'} /> {ex.published_at ? 'Latihan dipublikasikan' : 'Latihan belum dipublikasikan'}</span>
-          <span className="row"><Icon name={players ? 'check' : 'alert'} /> {players} peserta (player) terdaftar</span>
-          <span className="row"><Icon name={players && ready === players ? 'check' : 'alert'} /> {ready}/{players} peserta menyatakan siap{players && ready < players ? '. Latihan baru bisa dimulai setelah semua siap.' : ''}</span>
-          <span className="row"><Icon name={ex.roles.length ? 'check' : 'alert'} /> {ex.roles.length} peran player · {ex.teams.length} tim · {ex.objectives.length} objective</span>
-          <span className="row"><Icon name={missingReq.length ? 'alert' : 'check'} /> {missingReq.length ? `Peran wajib kosong: ${missingReq.join(', ')}` : 'Semua peran wajib terisi di setiap tim'}</span>
-          <span className="row"><Icon name={ex.briefing ? 'check' : 'alert'} /> {ex.briefing ? 'Briefing peserta sudah diisi' : 'Briefing peserta belum diisi (opsional)'}</span>
-          <span className="row"><Icon name={unassigned ? 'alert' : 'check'} /> {unassigned ? `${unassigned} peserta belum punya peran player` : 'Semua peserta punya peran'}</span>
-          <span className="row"><Icon name={noTeam ? 'alert' : 'check'} /> {noTeam ? `${noTeam} peserta belum masuk tim` : 'Semua peserta punya tim'}</span>
-          <span className="row"><Icon name={ex.members.some((m) => m.role === 'evaluator') ? 'check' : 'alert'} /> {ex.members.filter((m) => m.role === 'evaluator').length} evaluator</span>
-        </div>
-        <div className="small muted mt">Inject dikelola di tab Live, bagian Timeline inject.</div>
-      </div>
-      <PublishCard ex={ex} />
-      {/* kolom lebar untuk isian panjang (tabel peserta, objective, info latihan); kolom samping untuk daftar peran */}
+      <nav className="stepnav" aria-label="Langkah persiapan">
+        {steps.map((s, i) => {
+          const done = s.items.every(([, okItem]) => okItem);
+          return (
+            <button key={s.id} type="button" className={`step ${done ? 'done' : ''}`} onClick={() => go(s.id)}>
+              <span className="num" aria-hidden="true">{done ? <Icon name="check" size={14} /> : i + 1}</span>
+              <span className="grow">
+                <strong>{s.title}</strong>
+                <ul>{s.items.map(([t, okItem]) => <li key={t} className={okItem ? '' : 'todo'}>{t}</li>)}</ul>
+              </span>
+              <span className="sr-only">{done ? 'selesai' : 'belum selesai'}</span>
+            </button>
+          );
+        })}
+      </nav>
       <div className="split">
         <div className="main-col">
-          <ApplicationsCard ex={ex} />
-          <CoverageCard ex={ex} />
-          <MembersCard ex={ex} />
-          <ObjectivesCard ex={ex} />
-          <InfoCard ex={ex} />
+          <div id="step-info" className="step-anchor"><InfoCard ex={ex} /></div>
+          <div id="step-peran" className="step-anchor"><ObjectivesCard ex={ex} /></div>
+          <div id="step-publikasi" className="step-anchor"><PublishCard ex={ex} /></div>
+          <div id="step-peserta" className="stack step-anchor">
+            <ApplicationsCard ex={ex} />
+            <CoverageCard ex={ex} />
+            <MembersCard ex={ex} />
+          </div>
         </div>
         <div className="side-col">
           <RolesCard ex={ex} />
         </div>
       </div>
-      <div className="small muted">Perubahan tersimpan langsung dan tersinkron ke semua peserta.</div>
+      <div className="small muted">Inject dikelola di tab Live, bagian Timeline inject. Perubahan tersimpan langsung dan tersinkron ke semua peserta.</div>
     </div>
   );
 }

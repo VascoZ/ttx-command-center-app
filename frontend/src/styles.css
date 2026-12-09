@@ -122,6 +122,60 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .g4.kpis .kpi { padding: 10px 12px; }
   .g4.kpis .kpi .value { font-size: 22px; }
 }
+/* ---------- Strip "Perlu tindakan" di konsol fasilitator ---------- */
+.action-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+.action-item {
+  display: flex; align-items: center; gap: 12px; flex: 1 1 220px; min-height: 60px; padding: 10px 14px;
+  border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  text-align: left; cursor: pointer; font: inherit;
+}
+.action-item:hover { border-color: var(--field-line); }
+.action-item .count { font-family: var(--mono); font-size: 24px; font-weight: 700; min-width: 28px; text-align: center; }
+.action-item .what { display: flex; flex-direction: column; min-width: 0; }
+.action-item .what small { color: var(--muted); font-size: 12px; }
+.action-item.warn { border-color: var(--accent); background: var(--accent-soft); }
+.action-item.warn .count { color: var(--accent); }
+.action-item.bad { border-color: var(--bad); background: var(--bad-soft); }
+.action-item.bad .count { color: var(--bad-text); }
+.action-item.calm { cursor: default; }
+.action-item.calm .count { color: var(--good-text); }
+
+/* ---------- Navigasi langkah di tab Persiapan ---------- */
+.stepnav { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.step {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.step:hover { border-color: var(--field-line); }
+.step .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; background: var(--panel-2); border: 1px solid var(--field-line); }
+.step.done .num { background: var(--good-fill); border-color: var(--good-fill); color: var(--good-ink); }
+.step ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.step ul li.todo { color: var(--accent); }
+.step-anchor { scroll-margin-top: 140px; }
+
+/* ---------- Daftar isi laporan ---------- */
+.toc { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); }
+.toc a { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+.toc a:hover { border-color: var(--field-line); color: var(--text); text-decoration: none; }
+.report-section { scroll-margin-top: 60px; }
+
+/* ---------- Tombol skor 1 sampai 5 ---------- */
+.seg { display: inline-flex; border: 1px solid var(--field-line); border-radius: 8px; overflow: hidden; }
+.seg button { min-width: 34px; height: 34px; border: none; border-left: 1px solid var(--line); background: transparent; color: var(--text-2); cursor: pointer; font: inherit; font-weight: 600; }
+.seg button:first-child { border-left: none; }
+.seg button:hover { background: var(--panel-2); color: var(--text); }
+.seg button[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 860px), (pointer: coarse) { .seg button { min-width: 44px; height: 44px; } }
+
+/* ---------- Chat melayang di ponsel ---------- */
+.chat-fab { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: none; box-shadow: var(--shadow); }
+.chat-fab .badge { margin-left: 4px; }
+@media (max-width: 860px) {
+  .chat-fab { display: inline-flex; }
+  .hide-narrow { display: none !important; }
+}
+@media (min-width: 861px) { .only-narrow { display: none !important; } }
+
 .member-list { display: flex; flex-direction: column; }
 .member-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .member-row:first-child { border-top: none; }

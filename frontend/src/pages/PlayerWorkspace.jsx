@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { useSocketEvent, useResync } from '../socket';
-import { useToast, useAction, beep, Empty, Field, Icon, RoleTag, Stars, Countdown } from '../ui';
+import { useToast, useAction, useMedia, beep, Empty, Field, Icon, RoleTag, Stars, Countdown, Modal } from '../ui';
 import { INJECT_TYPES, PRIORITY, fmtSim } from '../format';
 import { InjectBody } from '../components/InjectView';
 import Chat from '../components/Chat';
@@ -188,6 +188,21 @@ export default function PlayerWorkspace({ ex }) {
   const known = useRef(null);
   const myRole = ex.roles.find((r) => r.id === ex.me.exercise_role_id);
   const myTeam = ex.teams.find((t) => t.id === ex.me.team_id);
+  // Ponsel: inbox dan isi inject tampil bergantian (daftar, lalu isi selayar penuh dengan tombol kembali).
+  const narrow = useMedia('(max-width: 860px)');
+  const narrowRef = useRef(narrow);
+  narrowRef.current = narrow;
+  // Ponsel: chat dibuka lewat tombol melayang, dengan jumlah pesan baru.
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatUnread, setChatUnread] = useState(0);
+  useSocketEvent('message:new', (m) => {
+    if (m.exercise_id !== ex.id || m.user_id === ex.me.user_id) return;
+    if (narrowRef.current && !chatOpen) setChatUnread((n) => n + 1);
+  });
+  const openInject = (idSel) => {
+    setSelected(idSel);
+    if (narrowRef.current) window.scrollTo({ top: 0 });
+  };
 
   const resync = useResync();
   const load = useCallback(async () => {
@@ -199,7 +214,8 @@ export default function PlayerWorkspace({ ex }) {
           toast({ title: `Inject baru: ${i.title}`, body: INJECT_TYPES[i.type], kind: i.priority === 'kritis' ? 'bad' : 'warn' });
           beep(i.priority);
         });
-        if (fresh.length && !selected) setSelected(fresh[0].id);
+        // di desktop inject baru langsung dibuka; di ponsel tetap di daftar agar peserta tidak tiba-tiba berpindah layar
+        if (fresh.length && !selected && !narrowRef.current) setSelected(fresh[0].id);
       }
       known.current = new Set(list.map((i) => i.id));
       setInjects(list);
@@ -267,7 +283,7 @@ export default function PlayerWorkspace({ ex }) {
           <button className="btn btn-ghost btn-sm" onClick={() => setFlash(null)} aria-label="Tutup pengumuman"><Icon name="x" /></button>
         </div>
       )}
-      <div className="page" style={{ paddingTop: 16 }}>
+      <div className="page" style={{ paddingTop: 16, paddingBottom: narrow ? 96 : undefined }}>
         <div className="row">
           {myRole ? <RoleTag name={`Peran: ${myRole.name}`} color={myRole.color} /> : <span className="badge warn">Belum ada peran player</span>}
           {myTeam ? <span className="chip"><span className="dot" style={{ background: myTeam.color, borderRadius: '50%' }} />Tim: {myTeam.name}</span> : <span className="badge">Tanpa tim</span>}
@@ -298,11 +314,12 @@ export default function PlayerWorkspace({ ex }) {
           <div className="main-col">
             {tab === 'inbox' && (
               <div className="split">
+                {!(narrow && current) && (
                 <nav className="card" style={{ flex: '1 1 260px', minWidth: 0, overflow: 'hidden', alignSelf: 'stretch' }} aria-label="Inbox inject">
                   <div className="card-head"><h2 className="grow">Inbox inject</h2>{unread > 0 && <span className="badge warn round">{unread} baru</span>}</div>
                   <div style={{ maxHeight: 640, overflowY: 'auto' }}>
                     {injects.length === 0 ? <Empty>{status === 'draft' ? 'Inject akan muncul saat latihan berjalan.' : 'Belum ada inject untuk peran Anda. Inject baru muncul di sini disertai bunyi notifikasi.'}</Empty> : injects.map((i) => (
-                      <button key={i.id} className={`inbox-item ${selected === i.id ? 'active' : ''} ${seen.has(i.id) ? '' : 'unread'}`} onClick={() => setSelected(i.id)}>
+                      <button key={i.id} className={`inbox-item ${selected === i.id ? 'active' : ''} ${seen.has(i.id) ? '' : 'unread'}`} onClick={() => openInject(i.id)}>
                         <div className="inbox-meta">
                           <span style={{ color: i.priority === 'kritis' ? 'var(--bad-text)' : i.priority === 'tinggi' ? 'var(--accent)' : undefined }}>{INJECT_TYPES[i.type]}</span>
                           <span className="grow" />
@@ -316,9 +333,16 @@ export default function PlayerWorkspace({ ex }) {
                     ))}
                   </div>
                 </nav>
+                )}
+                {(!narrow || current) && (
                 <article className="card card-pad col" style={{ flex: '999 1 420px', minWidth: 0 }}>
                   {!current ? <Empty>Pilih inject di inbox untuk melihat detailnya.</Empty> : (
                     <>
+                      {narrow && (
+                        <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setSelected(null)}>
+                          <Icon name="back" /> Kembali ke inbox{unread ? ` (${unread} baru)` : ''}
+                        </button>
+                      )}
                       <div className="row">
                         {current.priority !== 'normal' && <span className={`badge ${PRIORITY[current.priority].cls}`}>{PRIORITY[current.priority].label.toUpperCase()}</span>}
                         <span className="badge">{INJECT_TYPES[current.type]}</span>
@@ -334,6 +358,7 @@ export default function PlayerWorkspace({ ex }) {
                     </>
                   )}
                 </article>
+                )}
               </div>
             )}
             {tab === 'decisions' && <DecisionList ex={ex} />}
@@ -359,7 +384,7 @@ export default function PlayerWorkspace({ ex }) {
                 <div className="pre small mt">{ex.narrative}</div>
               </details>
             )}
-            <div className="card"><Chat ex={ex} me={ex.me} compact /></div>
+            <div className="card hide-narrow"><Chat ex={ex} me={ex.me} compact /></div>
             {myTeam && (
               <div className="card card-pad col tight">
                 <h3>Anggota {myTeam.name}</h3>
@@ -372,6 +397,16 @@ export default function PlayerWorkspace({ ex }) {
           </aside>
         </div>
       </div>
+      {narrow && (
+        <button type="button" className="btn btn-primary chat-fab" onClick={() => { setChatOpen(true); setChatUnread(0); }} aria-label={`Buka chat${chatUnread ? `, ${chatUnread} pesan baru` : ''}`}>
+          <Icon name="chat" /> Chat{chatUnread > 0 && <span className="badge bad round">{chatUnread}</span>}
+        </button>
+      )}
+      {chatOpen && (
+        <Modal title="Chat" onClose={() => setChatOpen(false)}>
+          <Chat ex={ex} me={ex.me} />
+        </Modal>
+      )}
     </>
   );
 }

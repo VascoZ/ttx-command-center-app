@@ -38,7 +38,8 @@ function Sidebar({ open, onClose, navRef }) {
       <div className="brand">
         <Logo /> TTX Command Center
       </div>
-      {link('/', 'dashboard', 'Beranda')}
+      {/* peserta tidak memakai Beranda: halaman awalnya Tim saya */}
+      {user.role !== 'player' && link('/', 'dashboard', 'Beranda')}
       {link('/exercises', 'play', 'Latihan')}
       {!admin && link('/my-team', 'key', 'Tim saya')}
       {design && (
@@ -157,7 +158,7 @@ export default function App() {
           <strong>TTX Command Center</strong>
         </div>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={user.role === 'player' ? <Navigate to="/my-team" replace /> : <Dashboard />} />
           <Route path="/exercises" element={<Exercises />} />
           <Route path="/exercises/:id" element={<ExerciseHub />} />
           <Route path="/exercises/:id/report" element={<Report />} />

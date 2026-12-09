@@ -149,6 +149,8 @@ function TeamCard({ me }) {
   const { user } = useAuth();
   const role = me.roles.find((r) => r.id === me.player_role_id);
   const filled = me.roles.filter((r) => r.holders.length).length;
+  // selama masih ada peran kosong, membagikan undangan adalah tugas utama koordinator: tampil paling atas
+  const inviteFirst = !!me.invite && filled < me.roles.length;
   return (
     <div className="card">
       <div className="card-head">
@@ -156,6 +158,12 @@ function TeamCard({ me }) {
         <div className="grow"><h2>{me.team.name}</h2><div className="small muted">Tim instansi Anda{me.is_coordinator ? ' · Anda koordinator tim' : ''}</div></div>
       </div>
       <div className="card-body col">
+        {inviteFirst && (
+          <div className="col tight" style={{ paddingBottom: 12, borderBottom: '1px solid var(--line)' }}>
+            <div className="alert warn small">{me.roles.length - filled} peran di tim Anda masih kosong. Bagikan tautan undangan ke calon anggota.</div>
+            <InviteShare invite={me.invite} />
+          </div>
+        )}
         <div className="col tight">
           {role ? <span><RoleTag name={`Peran Anda: ${role.name}`} color={role.color} /></span> : <span className="badge warn">Belum ada peran</span>}
           {role && role.description && <div className="small" style={{ color: 'var(--text-2)' }}>{role.description}</div>}
@@ -180,7 +188,7 @@ function TeamCard({ me }) {
             ))}
           </div>
         </div>
-        {me.invite && <InviteShare invite={me.invite} />}
+        {me.invite && !inviteFirst && <InviteShare invite={me.invite} />}
         <div className="tiny muted">Untuk pindah tim atau mengganti peran, hubungi admin.</div>
       </div>
     </div>

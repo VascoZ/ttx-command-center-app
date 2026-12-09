@@ -123,13 +123,15 @@ function ScoreMatrix({ ex }) {
                     const m = mine(o.id, c.id);
                     const a = avg(o.id, c.id);
                     return (
-                      <td key={c.id || 0} style={{ minWidth: 120 }}>
+                      <td key={c.id || 0} style={{ minWidth: 190 }}>
                         {canWrite ? (
                           <div className="col tight">
-                            <select className="select" aria-label={`Skor ${o.title} ${c.name}`} value={m ? m.score : ''} onChange={(e) => setScore(o.id, c.id, e.target.value)}>
-                              <option value="">Pilih skor</option>
-                              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-                            </select>
+                            {/* satu klik per skor; skor terpilih langsung terlihat */}
+                            <div className="seg" role="radiogroup" aria-label={`Skor ${o.title} ${c.name}`}>
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button key={n} type="button" role="radio" aria-checked={!!m && m.score === n} aria-label={`Skor ${n}`} onClick={() => setScore(o.id, c.id, n)}>{n}</button>
+                              ))}
+                            </div>
                             {m && <input className="input small" placeholder="Komentar" defaultValue={m.comment || ''} onBlur={(e) => setComment(o.id, c.id, e.target.value)} aria-label="Komentar skor" />}
                           </div>
                         ) : null}

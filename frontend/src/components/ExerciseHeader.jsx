@@ -109,7 +109,8 @@ export default function ExerciseHeader({ ex, state, simNow, realSec, online, onC
         <button className="btn btn-ghost no-print" onClick={() => setModal('display')} title="Layar penonton"><Icon name="eye" /> Layar</button>
       )}
       {fac && (
-        <div className="row no-print">
+        // baris tersendiri selebar header: kendali di kiri, Akhiri latihan di ujung kanan
+        <div className="row no-print" style={{ flexBasis: '100%' }}>
           {status === 'draft' && (
             <>
               <span className={`badge ${allReady ? 'good' : 'warn'}`} title="Peserta yang menyatakan siap">{readyCount}/{players.length} siap</span>
@@ -137,7 +138,8 @@ export default function ExerciseHeader({ ex, state, simNow, realSec, online, onC
               </select>
               <button className="btn" onClick={() => { setJumpMin(String(Math.ceil(simNow / 60) + 10)); setModal('jump'); }} title="Majukan jam simulasi"><Icon name="ff" /> Majukan</button>
               <button className="btn" onClick={() => { setText(''); setModal('broadcast'); }}><Icon name="mega" /> Broadcast</button>
-              <button className="btn btn-danger" disabled={busy} onClick={end}><Icon name="stop" /> Akhiri</button>
+              {/* Akhiri dipisah ke ujung kanan, jauh dari tombol kendali jam yang sering ditekan */}
+              <button className="btn btn-danger" style={{ marginLeft: 'auto' }} disabled={busy} onClick={end}><Icon name="stop" /> Akhiri latihan</button>
             </>
           )}
           {status === 'ended' && (

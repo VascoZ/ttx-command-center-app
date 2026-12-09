@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useSocketEvent, useResync } from '../socket';
 import { useToast, Empty, Icon, RoleTag, KindLegend } from '../ui';
@@ -64,6 +64,52 @@ function RoleStatus({ ex, injects, online }) {
   );
 }
 
+const LATE_SEC = 10 * 60; // inject dianggap terlambat dijawab setelah 10 menit simulasi
+
+/**
+ * Strip "Perlu tindakan": hanya hal yang menunggu fasilitator, agar tidak perlu menggulir seluruh konsol.
+ * Setiap butir membawa ke tempat penanganannya.
+ */
+function ActionStrip({ injects, simNow, decisions, escalations, onInjects, onComms }) {
+  const late = injects.filter((i) => i.status === 'sent' && i.requires_response && !(i.responses || []).length && simNow - Number(i.sim_sent_sec || 0) > LATE_SEC);
+  const pending = decisions.filter((d) => d.status === 'pending');
+  const open = escalations.filter((e) => !e.acknowledged_at);
+  const next = injects.filter((i) => i.status === 'scheduled').sort((a, b) => a.offset_min - b.offset_min)[0];
+  const nextIn = next ? Math.max(0, Math.ceil((next.offset_min * 60 - simNow) / 60)) : null;
+  const nothing = !late.length && !pending.length && !open.length;
+  return (
+    <section className="action-strip" aria-label="Perlu tindakan">
+      {nothing && (
+        <div className="action-item calm"><span className="count"><Icon name="check" size={22} /></span><span className="what"><strong>Tidak ada yang perlu ditindaklanjuti</strong><small>Inject terjawab tepat waktu, tidak ada keputusan atau eskalasi yang menunggu.</small></span></div>
+      )}
+      {late.length > 0 && (
+        <button type="button" className="action-item bad" onClick={() => onInjects('sent')}>
+          <span className="count">{late.length}</span>
+          <span className="what"><strong>Inject belum dijawab lebih dari 10 menit</strong><small>{late.slice(0, 2).map((i) => i.title).join(', ')}{late.length > 2 ? ', …' : ''}</small></span>
+        </button>
+      )}
+      {pending.length > 0 && (
+        <button type="button" className="action-item warn" onClick={onComms}>
+          <span className="count">{pending.length}</span>
+          <span className="what"><strong>Keputusan menunggu persetujuan</strong><small>{pending[0].decision}</small></span>
+        </button>
+      )}
+      {open.length > 0 && (
+        <button type="button" className="action-item bad" onClick={onComms}>
+          <span className="count">{open.length}</span>
+          <span className="what"><strong>Eskalasi belum diterima</strong><small>{open[0].subject}</small></span>
+        </button>
+      )}
+      {next && (
+        <button type="button" className="action-item" onClick={() => onInjects('scheduled')}>
+          <span className="count">{nextIn}</span>
+          <span className="what"><strong>menit lagi: inject berikutnya</strong><small>{next.title}</small></span>
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function Console({ ex, simNow, online }) {
   const [params, setParams] = useSearchParams();
   const fac = ex.me.is_facilitator;
@@ -99,6 +145,25 @@ export default function Console({ ex, simNow, online }) {
     if (e.type === 'escalation_sent') toast({ title: 'Eskalasi baru', body: eventText(e), kind: 'bad' });
   });
 
+  // keputusan dan eskalasi untuk strip "Perlu tindakan"
+  const [decisions, setDecisions] = useState([]);
+  const [escalations, setEscalations] = useState([]);
+  useEffect(() => {
+    api.get(`/exercises/${ex.id}/decisions`).then(setDecisions).catch(() => {});
+    api.get(`/exercises/${ex.id}/escalations`).then(setEscalations).catch(() => {});
+  }, [ex.id, ex.state.status, resync]);
+  const upsertBy = (setter) => (x) => x.exercise_id === ex.id && setter((l) => [x, ...l.filter((y) => y.id !== x.id)]);
+  useSocketEvent('decision:new', upsertBy(setDecisions));
+  useSocketEvent('decision:updated', upsertBy(setDecisions));
+  useSocketEvent('escalation:new', upsertBy(setEscalations));
+  useSocketEvent('escalation:updated', upsertBy(setEscalations));
+
+  const [injectView, setInjectView] = useState(null);
+  const showInjects = (view) => {
+    setInjectView(view);
+    setTimeout(() => document.getElementById('inject-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+
   const kpi = useMemo(() => {
     const sent = injects.filter((i) => i.status === 'sent');
     const req = sent.filter((i) => i.requires_response);
@@ -130,10 +195,20 @@ export default function Console({ ex, simNow, online }) {
         ))}
       </div>
 
+      {ex.state.status === 'ended' && ex.me.is_staff && (
+        <div className="alert good row">
+          <span className="grow">Latihan sudah selesai. Laporan AAR berisi temuan, skor, dan rencana perbaikan.</span>
+          <Link className="btn btn-primary btn-sm" to={`/exercises/${ex.id}/report`}><Icon name="report" /> Buka laporan AAR</Link>
+        </div>
+      )}
+
       {tab === 'live' && (
         <>
           {ex.state.status === 'draft' && (
             <div className="alert warn">Latihan belum dimulai. {fac ? 'Periksa tab Persiapan, lalu tekan "Mulai latihan".' : 'Menunggu fasilitator memulai latihan.'}</div>
+          )}
+          {['running', 'paused'].includes(ex.state.status) && ex.me.is_staff && (
+            <ActionStrip injects={injects} simNow={simNow} decisions={decisions} escalations={escalations} onInjects={showInjects} onComms={() => setTab('comms')} />
           )}
           <div className="grid g4 kpis">
             <div className="kpi"><div className="label">Inject terkirim</div><div className="value">{kpi.sent} <small>/ {kpi.total}</small></div></div>
@@ -143,7 +218,7 @@ export default function Console({ ex, simNow, online }) {
           </div>
           <div className="split">
             <div className="main-col">
-              <InjectTable ex={ex} injects={injects} setInjects={setInjects} simNow={simNow} />
+              <InjectTable ex={ex} injects={injects} setInjects={setInjects} simNow={simNow} view={injectView} onView={setInjectView} />
             </div>
             <div className="side-col">
               <RoleStatus ex={ex} injects={injects} online={online} />
@@ -191,9 +266,13 @@ export default function Console({ ex, simNow, online }) {
 
       {tab === 'setup' && fac && <Setup ex={ex} />}
 
+      {/* jarang dilihat saat latihan berjalan, jadi dilipat; status per peran di samping sudah merangkumnya */}
       {tab === 'live' && ex.members.length > 0 && (
-        <div className="card">
-          <div className="card-head"><h2>Peserta</h2></div>
+        <details className="card">
+          <summary className="card-head" style={{ cursor: 'pointer' }}>
+            <h2 className="grow">Peserta ({ex.members.length})</h2>
+            <span className="small muted">{ex.members.filter((m) => online.some((o) => o.user_id === m.user_id)).length} online · klik untuk membuka</span>
+          </summary>
           <div className="table-wrap">
             <table className="table" style={{ minWidth: 640 }}>
               <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran peserta</th><th>Tim</th><th>Status</th></tr></thead>
@@ -215,7 +294,7 @@ export default function Console({ ex, simNow, online }) {
               </tbody>
             </table>
           </div>
-        </div>
+        </details>
       )}
     </div>
   );

@@ -146,12 +146,22 @@ export function InjectDetail({ ex, inject, onClose }) {
 }
 
 /** Tabel timeline inject untuk fasilitator/evaluator. */
-export function InjectTable({ ex, injects, setInjects, simNow, readOnly }) {
+export function InjectTable({ ex, injects, setInjects, simNow, readOnly, view: viewProp, onView }) {
   const [edit, setEdit] = useState(null);
   const [detail, setDetail] = useState(null);
   const [run] = useAction();
   const confirm = useConfirm();
   const live = ['running', 'paused'].includes(ex.state.status);
+  // Saat latihan berjalan, tabel dibagi Terjadwal dan Terkirim agar tidak menjadi satu daftar panjang.
+  const [viewLocal, setViewLocal] = useState(null);
+  const view = viewProp || viewLocal || (live ? 'scheduled' : 'all');
+  const setView = (v) => (onView ? onView(v) : setViewLocal(v));
+  const counts = {
+    scheduled: injects.filter((i) => i.status !== 'sent').length,
+    sent: injects.filter((i) => i.status === 'sent').length,
+    all: injects.length,
+  };
+  const shown = view === 'all' ? injects : view === 'sent' ? injects.filter((i) => i.status === 'sent') : injects.filter((i) => i.status !== 'sent');
   const fac = ex.me.is_facilitator && !readOnly;
   const upd = (r) => setInjects((l) => (l.some((x) => x.id === r.id) ? l.map((x) => (x.id === r.id ? { ...x, ...r } : x)) : [...l, { ...r, responses: [] }]).sort((a, b) => a.offset_min - b.offset_min || a.id - b.id));
 
@@ -174,20 +184,28 @@ export function InjectTable({ ex, injects, setInjects, simNow, readOnly }) {
   };
 
   return (
-    <div className="card">
+    <div className="card" id="inject-table" style={{ scrollMarginTop: 140 }}>
       <div className="card-head">
         <h2 className="grow">Timeline inject</h2>
-        <span className="small muted">{injects.filter((i) => i.status === 'sent').length}/{injects.length} terkirim</span>
+        <div className="pills" role="tablist" aria-label="Tampilkan inject">
+          {[['scheduled', 'Terjadwal'], ['sent', 'Terkirim'], ['all', 'Semua']].map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} className={`pill ${view === k ? 'active' : ''}`} onClick={() => setView(k)}>
+              {l} {counts[k]}
+            </button>
+          ))}
+        </div>
         {fac && ex.state.status !== 'ended' && (
           <button className="btn btn-sm btn-primary" onClick={() => setEdit({})}><Icon name="plus" /> {live ? 'Inject ad-hoc' : 'Tambah inject'}</button>
         )}
       </div>
-      {injects.length === 0 ? <Empty hint="Tambahkan inject melalui tombol di atas, atau buat latihan dari skenario yang sudah berisi inject.">Belum ada inject.</Empty> : (
+      {injects.length === 0 ? <Empty hint="Tambahkan inject melalui tombol di atas, atau buat latihan dari skenario yang sudah berisi inject.">Belum ada inject.</Empty> : shown.length === 0 ? (
+        <Empty hint={view === 'scheduled' ? 'Semua inject sudah terkirim.' : 'Inject yang sudah terkirim muncul di sini.'}>Tidak ada inject di tampilan ini.</Empty>
+      ) : (
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 760 }}>
             <thead><tr><th>Waktu</th><th>Inject</th><th>Target</th><th>Status</th><th className="right">Aksi</th></tr></thead>
             <tbody>
-              {injects.map((i) => {
+              {shown.map((i) => {
                 const role = roleOf(i);
                 const team = teamOf(i);
                 const next = i.status === 'scheduled' && live && i.offset_min * 60 - simNow <= 300 && i.offset_min * 60 - simNow > 0;
