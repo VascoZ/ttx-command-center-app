@@ -1,9 +1,12 @@
 const router = require('express').Router();
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { one, many, query } = require('../db');
 const { audit } = require('../auth');
-const { ah, optId, forbid, notFound, bad } = require('../util');
+const { ah, id, optId, forbid, notFound, bad } = require('../util');
 const { normalizeToken } = require('../services');
+const { applyToInvitedExercises } = require('./applications');
 
 // Batasi percobaan token agar tidak bisa ditebak secara brute force.
 // Hanya token yang SALAH yang dihitung, per akun; plus batas per IP untuk penebakan dari banyak akun.
@@ -83,7 +86,38 @@ router.get(
         [team.id]
       ),
     ]);
-    res.json({ team, player_role_id: mine.player_role_id, is_coordinator: mine.is_coordinator, roles, members });
+    // Koordinator dapat membagikan token dan tautan undangan timnya sendiri, tanpa menunggu admin.
+    let invite = null;
+    if (mine.is_coordinator) {
+      const t = await one('SELECT join_token, join_enabled FROM org_teams WHERE id=$1', [team.id]);
+      invite = { token: t.join_token, enabled: t.join_enabled };
+    }
+    res.json({ team, player_role_id: mine.player_role_id, is_coordinator: mine.is_coordinator, roles, members, invite });
+  })
+);
+
+// Koordinator membuat password sementara untuk anggota timnya yang lupa password.
+// Anggota wajib mengganti password itu saat login berikutnya.
+const TEMP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+router.post(
+  '/members/:userId/temp-password',
+  ah(async (req, res) => {
+    const mine = await myTeam(req.user.id);
+    if (!mine || !mine.is_coordinator) forbid('Hanya koordinator tim yang dapat membuat password sementara');
+    const uid = id(req.params.userId);
+    if (uid === req.user.id) bad('Ganti password Anda sendiri melalui menu Profil');
+    const target = await one(
+      `SELECT u.id, u.name, u.role, m.is_coordinator FROM org_team_members m JOIN users u ON u.id=m.user_id
+        WHERE m.org_team_id=$1 AND m.user_id=$2`,
+      [mine.org_team_id, uid]
+    );
+    if (!target) notFound('Anggota tidak ditemukan di tim Anda');
+    if (target.role !== 'player') forbid('Password akun selain peserta hanya dapat diatur admin');
+    const bytes = crypto.randomBytes(10);
+    const password = Array.from(bytes, (b) => TEMP_ALPHABET[b % TEMP_ALPHABET.length]).join('');
+    await query('UPDATE users SET password_hash=$1, must_change_password=TRUE WHERE id=$2', [await bcrypt.hash(password, 10), uid]);
+    await audit(req, 'temp_password', 'user', uid, { by_coordinator: req.user.id });
+    res.json({ name: target.name, password });
   })
 );
 
@@ -124,8 +158,13 @@ router.post(
       [team.id, req.user.id, role ? role.id : null]
     );
     await audit(req, mine ? 'change_role' : 'join_team', 'org_team', team.id, { role: role && role.name });
-    res.status(mine ? 200 : 201).json({ team: { id: team.id, name: team.name }, role: role ? { id: role.id, name: role.name } : null });
+    // langsung melamar ke latihan yang mengundang tim ini (diterima otomatis bila latihan memakai opsi itu)
+    const applied = mine ? [] : await applyToInvitedExercises(req.user.id);
+    res.status(mine ? 200 : 201).json({ team: { id: team.id, name: team.name }, role: role ? { id: role.id, name: role.name } : null, applied });
   })
 );
 
 module.exports = router;
+module.exports.teamByToken = teamByToken;
+module.exports.teamRoles = teamRoles;
+module.exports.joinIpLimiter = joinIpLimiter;

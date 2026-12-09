@@ -82,6 +82,7 @@ export default function ExerciseHeader({ ex, state, simNow, realSec, online, onC
   const start = async () => {
     if (await confirm('Mulai latihan? Jam simulasi akan berjalan dan inject terjadwal terkirim otomatis.', { confirmLabel: 'Mulai' })) post('start', {}, 'Latihan dimulai');
   };
+  const remindReady = () => run(() => api.post(`/exercises/${ex.id}/remind-ready`), `Pengingat dikirim ke ${notReady.length} peserta`);
   const startDrop = async () => {
     const names = notReady.map((m) => m.name).join(', ');
     if (await confirm(`Mulai tanpa ${notReady.length} peserta yang belum siap? Mereka dikeluarkan dari latihan dan lamarannya ditandai ditolak: ${names}.`, { danger: true, confirmLabel: 'Keluarkan & mulai' }))
@@ -115,6 +116,11 @@ export default function ExerciseHeader({ ex, state, simNow, realSec, online, onC
               <button className="btn btn-good" disabled={busy || !!blockReason} onClick={start} title={blockReason}>
                 <Icon name="play" /> Mulai latihan
               </button>
+              {notReady.length > 0 && (
+                <button className="btn" disabled={busy} onClick={remindReady} title={`Kirim notifikasi ke: ${notReady.map((m) => m.name).join(', ')}`}>
+                  <Icon name="alert" /> Ingatkan yang belum siap
+                </button>
+              )}
               {!allReady && readyCount > 0 && !missingReq.length && (
                 <button className="btn btn-ghost" disabled={busy} onClick={startDrop} title="Keluarkan peserta yang belum siap lalu mulai">
                   Mulai tanpa yang belum siap

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
-import { useAsync, useAction, useConfirm, Modal, Field, Icon, Empty, DataState } from '../../ui';
+import { useAsync, useAction, useConfirm, useToast, Modal, Field, Icon, Empty, DataState } from '../../ui';
 import { MEMBER_ROLE, fmtDateTime } from '../../format';
 import { useAuth } from '../../auth';
 import { useSocketEvent, useResync } from '../../socket';
@@ -97,6 +97,7 @@ function InvitesModal({ ex, invites, onClose, onSaved }) {
 
 function PublishCard({ ex }) {
   const [run, busy] = useAction();
+  const toast = useToast();
   const confirm = useConfirm();
   const invites = useAsync(() => api.get(`/exercises/${ex.id}/invites`), [ex.id]);
   const [editing, setEditing] = useState(false);
@@ -105,6 +106,10 @@ function PublishCard({ ex }) {
   const toggle = async () => {
     if (published && !(await confirm('Tarik publikasi? Peserta tidak bisa melamar lagi. Peserta yang sudah diterima tetap terdaftar.', { confirmLabel: 'Tarik publikasi' }))) return;
     run(() => api.post(`/exercises/${ex.id}/publish`, { published: !published }), published ? 'Publikasi ditarik' : 'Latihan dipublikasikan');
+  };
+  const toggleAuto = async (enabled) => {
+    const r = await run(() => api.put(`/exercises/${ex.id}/auto-accept`, { enabled }));
+    if (r) toast({ title: enabled ? 'Terima otomatis dinyalakan' : 'Terima otomatis dimatikan', body: enabled && r.accepted ? `${r.accepted} lamaran yang menunggu langsung diterima.` : undefined, kind: 'good' });
   };
   return (
     <div className="card card-pad row">
@@ -122,6 +127,15 @@ function PublishCard({ ex }) {
             <span key={t.id} className="badge" style={{ marginRight: 4 }}><span className="dot" style={{ background: t.color }} />{t.name}</span>
           ))}
           <button className="btn btn-ghost btn-sm" onClick={() => setEditing(true)} disabled={!invites.data}><Icon name="edit" /> Atur undangan</button>
+        </div>
+        <label className="check small mt-s">
+          <input type="checkbox" checked={!!ex.auto_accept} disabled={busy || (!invited.length && !ex.auto_accept)} onChange={(e) => toggleAuto(e.target.checked)} />
+          Terima lamaran otomatis dari instansi yang diundang
+        </label>
+        <div className="tiny muted">
+          {invited.length
+            ? 'Anggota instansi yang diundang langsung menjadi peserta saat melamar atau bergabung lewat tautan undangan. Peran latihan dipetakan dari peran tim.'
+            : 'Tersedia setelah Anda mengundang instansi tertentu lewat Atur undangan.'}
         </div>
       </div>
       {ex.state.status !== 'ended' && (

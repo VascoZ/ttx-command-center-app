@@ -448,6 +448,18 @@ UPDATE exercise_members m SET ready_at=now()
    AND u.email IN ('sekda@ttx.local','kominfo@ttx.local','csirt@ttx.local','humas@ttx.local','hukum@ttx.local','dukcapil@ttx.local');
 `,
   },
+  {
+    // Efisiensi alur peserta:
+    // - auto_accept: lamaran dari instansi yang diundang langsung diterima
+    // - due_prompted_at: fasilitator sudah diberi tahu bahwa jadwal mulai tiba
+    // - must_change_password: password sementara dari koordinator wajib diganti saat login
+    name: '009_efisiensi_alur',
+    sql: `
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS auto_accept BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS due_prompted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+`,
+  },
 ];
 
 async function migrate() {

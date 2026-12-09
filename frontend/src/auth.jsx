@@ -49,7 +49,16 @@ export function AuthProvider({ children }) {
     return r.user;
   }, []);
 
-  const value = useMemo(() => ({ user, setUser, loading, login, register, logout }), [user, loading, login, register, logout]);
+  /** Daftar + gabung tim + lamar latihan yang mengundang tim, lewat tautan undangan. */
+  const registerInvite = useCallback(async (data) => {
+    const r = await api.post('/auth/register-invite', data, { noRedirect: true });
+    setToken(r.token);
+    connectSocket(r.token);
+    setUser(r.user);
+    return r;
+  }, []);
+
+  const value = useMemo(() => ({ user, setUser, loading, login, register, registerInvite, logout }), [user, loading, login, register, registerInvite, logout]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

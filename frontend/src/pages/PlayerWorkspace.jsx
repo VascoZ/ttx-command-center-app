@@ -33,12 +33,27 @@ function ResponseForm({ ex, inj, onSaved }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inj.id, savedKey]);
   const live = ['running', 'paused'].includes(ex.state.status);
+  // Respons yang memuat langkah resmi bisa langsung diajukan sebagai keputusan, tanpa mengetik ulang.
+  const [asDecision, setAsDecision] = useState(false);
+  const [decisionDraft, setDecisionDraft] = useState(null);
+  const openDecision = () => {
+    const text = [choice, content.trim()].filter(Boolean).join('. ').slice(0, 2000);
+    setDecisionDraft(text ? { decision: text } : null);
+    setDecide(true);
+  };
   const submit = async (e) => {
     e.preventDefault();
     const r = await run(() => api.post(`/exercise-injects/${inj.id}/respond`, { choice: choice || null, content }), inj.my_response ? 'Respons diperbarui' : 'Respons terkirim');
-    if (r) onSaved();
+    if (r) {
+      onSaved();
+      if (asDecision) {
+        setAsDecision(false);
+        openDecision();
+      }
+    }
   };
   return (
+    <>
     <form className="col" onSubmit={submit}>
       {inj.question && <div className="strong">Pertanyaan: {inj.question}</div>}
       {inj.options && inj.options.length > 0 && (
@@ -61,20 +76,27 @@ function ResponseForm({ ex, inj, onSaved }) {
       )}
       {live ? (
         <>
+          <label className="check small">
+            <input type="checkbox" checked={asDecision} onChange={(e) => setAsDecision(e.target.checked)} />
+            Respons ini memuat langkah resmi: ajukan juga sebagai keputusan
+          </label>
           <div className="row">
             <button className="btn btn-primary" disabled={busy || (!content.trim() && !choice)}><Icon name="send" /> {inj.my_response ? 'Perbarui respons' : 'Kirim respons'}</button>
-            <button type="button" className="btn" onClick={() => setDecide(true)}>Ajukan keputusan</button>
+            <button type="button" className="btn" onClick={openDecision}>Ajukan keputusan</button>
           </div>
           <div className="small muted">
-            Respons berisi jawaban tim atas inject dan dinilai oleh evaluator. Apabila jawaban tersebut memuat langkah resmi organisasi,
-            misalnya mematikan server atau menerbitkan pengumuman, catat langkah itu melalui Ajukan keputusan agar tercantum dalam Log keputusan.
+            Respons berisi jawaban tim atas inject dan dinilai oleh evaluator. Langkah resmi organisasi, misalnya mematikan server atau
+            menerbitkan pengumuman, juga dicatat sebagai keputusan agar tercantum dalam Log keputusan. Centang kotak di atas, dan form
+            keputusan terbuka terisi isi respons setelah respons terkirim.
           </div>
         </>
       ) : (
         <div className="alert small">{ex.state.status === 'ended' ? 'Latihan sudah berakhir.' : 'Latihan belum dimulai.'}</div>
       )}
-      {decide && <DecisionForm ex={ex} injectId={inj.id} onClose={() => setDecide(false)} />}
     </form>
+    {/* di luar <form>: tombol di pop up keputusan tidak boleh ikut mengirim ulang respons */}
+    {decide && <DecisionForm ex={ex} injectId={inj.id} initial={decisionDraft} onClose={() => setDecide(false)} />}
+    </>
   );
 }
 

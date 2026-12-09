@@ -163,12 +163,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok((await api(pkLead, 'POST', `/exercises/${exId}/apply`)).status === 400, 'lamaran ganda ditolak');
   // koordinator melamarkan seluruh tim
   const opsPR = prev.data.roles.find((r) => r.code === 'ops');
-  await api(noTeam, 'POST', '/join', { token: pemkot.join_token, player_role_id: opsPR.id });
+  // bergabung ke tim yang sudah diundang ke latihan langsung melamar otomatis
+  const jOps = await api(noTeam, 'POST', '/join', { token: pemkot.join_token, player_role_id: opsPR.id });
+  ok(jOps.status === 201 && jOps.data.applied.includes(exId), 'bergabung ke tim yang diundang langsung melamar ke latihan');
   ok((await api(pkLead, 'POST', `/exercises/${exId}/apply-team`)).status === 403, 'bukan koordinator tidak bisa melamarkan tim');
   const pkLeadUser = (await api(pkLead, 'GET', '/auth/me')).data.user;
   await api(admin, 'PUT', `/org-teams/${pemkot.id}/members/${pkLeadUser.id}`, { is_coordinator: true });
   const at = await api(pkLead, 'POST', `/exercises/${exId}/apply-team`);
-  ok(at.status === 201 && at.data.applied === 2, 'koordinator melamarkan anggota tim: ' + at.data.applied);
+  ok(at.status === 201 && at.data.applied === 1, 'koordinator melamarkan anggota tim yang belum melamar: ' + at.data.applied);
   const coordView = (await api(pkLead, 'GET', '/exercises/open')).data.find((e) => e.id === exId);
   ok(coordView.team_members && coordView.team_members.length === 3 && coordView.team_members.every((m) => m.application_status === 'pending'), 'koordinator melihat status lamaran tim');
   const pkCommsUser = (await api(pkComms, 'GET', '/auth/me')).data.user;

@@ -126,10 +126,10 @@ router.post(
     const prev = await one('SELECT status FROM exercise_applications WHERE exercise_id=$1 AND user_id=$2', [exId, req.user.id]);
     if (prev && prev.status === 'pending') bad('Lamaran Anda sedang menunggu persetujuan');
     const appId = await upsertApplication(exId, req.user.id, mine.org_team_id, mine.player_role_id, str(req.body.message, { max: 1000 }));
-    const a = await one(`${APP_SQL} WHERE a.id=$1`, [appId]);
     await audit(req, 'apply', 'exercise', exId);
-    emit.staff(exId, 'application:new', a);
-    res.status(201).json(a);
+    emit.staff(exId, 'application:new', { id: appId });
+    await tryAutoAccept(exId);
+    res.status(201).json(await one(`${APP_SQL} WHERE a.id=$1`, [appId]));
   })
 );
 
@@ -154,7 +154,8 @@ router.post(
     await audit(req, 'apply_team', 'exercise', exId, { count: members.length });
     if (members.length) emit.staff(exId, 'application:new', { team: true });
     members.forEach((m) => emit.user(m.user_id, 'application:updated', { exercise_id: exId, status: 'pending' }));
-    res.status(201).json({ applied: members.length });
+    const auto = await tryAutoAccept(exId);
+    res.status(201).json({ applied: members.length, accepted: auto.length });
   })
 );
 
@@ -236,7 +237,51 @@ async function accept(c, app, roleOverride, reviewer) {
      ON CONFLICT (exercise_id, user_id) DO UPDATE SET role='player', team_id=EXCLUDED.team_id, exercise_role_id=EXCLUDED.exercise_role_id, ready_at=NULL`,
     [app.exercise_id, app.user_id, team.id, roleId]
   );
-  await c.query(`UPDATE exercise_applications SET status='accepted', reviewed_by=$1, reviewed_at=now() WHERE id=$2`, [reviewer.id, app.id]);
+  // reviewer null = diterima otomatis (latihan dengan opsi terima otomatis)
+  await c.query(`UPDATE exercise_applications SET status='accepted', reviewed_by=$1, reviewed_at=now() WHERE id=$2`, [reviewer ? reviewer.id : null, app.id]);
+}
+
+/**
+ * Terima otomatis lamaran yang menunggu bila latihan memakai opsi terima otomatis.
+ * Hanya berlaku untuk instansi yang diundang secara eksplisit: token tim sudah menyaring anggotanya.
+ */
+async function tryAutoAccept(exId) {
+  const ex = await one('SELECT auto_accept, status FROM exercises WHERE id=$1', [exId]);
+  if (!ex || !ex.auto_accept || ex.status === 'ended') return [];
+  const apps = await many(
+    `${APP_SQL} WHERE a.exercise_id=$1 AND a.status='pending'
+        AND a.org_team_id IN (SELECT org_team_id FROM exercise_invites WHERE exercise_id=$1)`,
+    [exId]
+  );
+  if (!apps.length) return [];
+  await tx(async (c) => {
+    for (const app of apps) await accept(c, app, null, null);
+  });
+  for (const app of apps) notifyReviewed(app, 'accepted');
+  await logEvent(exId, 'application_accepted', { by: 'penerimaan otomatis', count: apps.length });
+  return apps;
+}
+
+/**
+ * Lamarkan pengguna ke semua latihan terbuka yang mengundang tim instansinya secara eksplisit.
+ * Dipakai saat pengguna bergabung ke tim (token atau tautan undangan), agar tidak perlu melamar manual.
+ */
+async function applyToInvitedExercises(userId) {
+  const mine = await one('SELECT org_team_id, player_role_id FROM org_team_members WHERE user_id=$1', [userId]);
+  if (!mine) return [];
+  const exs = await many(
+    `SELECT e.id FROM exercises e JOIN exercise_invites i ON i.exercise_id=e.id AND i.org_team_id=$1
+      WHERE e.published_at IS NOT NULL AND e.status<>'ended'
+        AND NOT EXISTS (SELECT 1 FROM exercise_members m WHERE m.exercise_id=e.id AND m.user_id=$2)
+        AND NOT EXISTS (SELECT 1 FROM exercise_applications a WHERE a.exercise_id=e.id AND a.user_id=$2)`,
+    [mine.org_team_id, userId]
+  );
+  for (const e of exs) {
+    await upsertApplication(e.id, userId, mine.org_team_id, mine.player_role_id, 'Melamar otomatis saat bergabung ke tim');
+    emit.staff(e.id, 'application:new', { auto: true });
+    await tryAutoAccept(e.id);
+  }
+  return exs.map((e) => e.id);
 }
 
 function notifyReviewed(app, status) {
@@ -302,6 +347,52 @@ router.post(
   })
 );
 
+// Opsi terima otomatis. Saat dinyalakan, lamaran yang sudah menunggu dari instansi yang diundang ikut diterima.
+router.put(
+  '/:id/auto-accept',
+  ah(async (req, res) => {
+    const exId = id(req.params.id);
+    const ctx = await exerciseContext(exId, req.user);
+    requireFacilitator(ctx);
+    const enabled = bool(req.body.enabled);
+    if (enabled && !(await one('SELECT 1 FROM exercise_invites WHERE exercise_id=$1 LIMIT 1', [exId]))) {
+      bad('Terima otomatis hanya untuk latihan yang mengundang instansi tertentu. Atur undangan terlebih dahulu.');
+    }
+    await one('UPDATE exercises SET auto_accept=$1 WHERE id=$2 RETURNING id', [enabled, exId]);
+    await audit(req, enabled ? 'auto_accept_on' : 'auto_accept_off', 'exercise', exId);
+    const accepted = enabled ? await tryAutoAccept(exId) : [];
+    emit.ex(exId, 'exercise:updated', { id: exId });
+    res.json({ auto_accept: enabled, accepted: accepted.length });
+  })
+);
+
+// Ingatkan peserta yang belum siap. Fasilitator: semua peserta; koordinator: anggota instansinya sendiri.
+router.post(
+  '/:id/remind-ready',
+  ah(async (req, res) => {
+    const exId = id(req.params.id);
+    const ex = await one('SELECT id, title, status FROM exercises WHERE id=$1', [exId]);
+    if (!ex) notFound('Latihan tidak ditemukan');
+    if (ex.status !== 'draft') bad('Latihan sudah dimulai');
+    const ctx = await exerciseContext(exId, req.user).catch(() => null);
+    let orgTeamId = null;
+    if (!(ctx && ctx.isFacilitator)) {
+      const coord = await one('SELECT org_team_id FROM org_team_members WHERE user_id=$1 AND is_coordinator', [req.user.id]);
+      if (!coord) forbid('Hanya fasilitator atau koordinator tim yang dapat mengirim pengingat');
+      orgTeamId = coord.org_team_id;
+    }
+    const targets = await many(
+      `SELECT m.user_id FROM exercise_members m LEFT JOIN teams t ON t.id=m.team_id
+        WHERE m.exercise_id=$1 AND m.role='player' AND m.ready_at IS NULL
+          AND ($2::int IS NULL OR t.org_team_id=$2)`,
+      [exId, orgTeamId]
+    );
+    targets.forEach((t) => emit.user(t.user_id, 'ready:reminder', { exercise_id: exId, title: ex.title, by: req.user.name }));
+    await audit(req, 'remind_ready', 'exercise', exId, { count: targets.length });
+    res.json({ reminded: targets.length });
+  })
+);
+
 // ---------- Peserta: konfirmasi kesiapan ----------
 router.post(
   '/:id/ready',
@@ -322,4 +413,4 @@ router.post(
   })
 );
 
-module.exports = { applicationRouter: router, applicationMisc: misc };
+module.exports = { applicationRouter: router, applicationMisc: misc, applyToInvitedExercises };

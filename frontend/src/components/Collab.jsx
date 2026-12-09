@@ -14,8 +14,9 @@ function upsert(list, item) {
 }
 
 /* ================= Keputusan ================= */
-export function DecisionForm({ ex, injectId, onClose, onDone }) {
-  const [form, setForm] = useState({ decision: '', owner: '', rationale: '' });
+export function DecisionForm({ ex, injectId, onClose, onDone, initial }) {
+  // initial: isi awal saat keputusan diajukan langsung dari respons inject
+  const [form, setForm] = useState({ decision: '', owner: '', rationale: '', ...initial });
   const [run, busy] = useAction();
   const needsApproval = !ex.me.can_approve && ex.roles.some((r) => r.can_approve);
   const submit = async () => {

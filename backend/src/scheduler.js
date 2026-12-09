@@ -34,6 +34,30 @@ async function remind() {
     const members = await many('SELECT user_id FROM exercise_members WHERE exercise_id=$1', [ex.id]);
     members.forEach((m) => emit.user(m.user_id, 'exercise:reminder', { exercise_id: ex.id, title: ex.title, scheduled_for: ex.scheduled_for }));
   }
+
+  // Jadwal mulai tiba tetapi latihan belum dimulai: beri tahu fasilitator berapa peserta yang belum siap,
+  // agar ia bisa mengingatkan mereka atau memulai tanpa mereka (sekali per jadwal).
+  const started = await many(
+    `UPDATE exercises SET due_prompted_at=now()
+      WHERE status='draft' AND due_prompted_at IS NULL AND scheduled_for IS NOT NULL
+        AND scheduled_for <= now() AND scheduled_for > now() - interval '1 hour'
+      RETURNING id, title, created_by`
+  );
+  for (const ex of started) {
+    const st = (
+      await many(
+        `SELECT COUNT(*) FILTER (WHERE ready_at IS NULL)::int AS not_ready, COUNT(*)::int AS players
+           FROM exercise_members WHERE exercise_id=$1 AND role='player'`,
+        [ex.id]
+      )
+    )[0];
+    const facs = await many(
+      `SELECT user_id FROM exercise_members WHERE exercise_id=$1 AND role='facilitator'
+       UNION SELECT $2::int WHERE $2::int IS NOT NULL`,
+      [ex.id, ex.created_by]
+    );
+    facs.forEach((f) => emit.user(f.user_id, 'exercise:due', { exercise_id: ex.id, title: ex.title, ...st }));
+  }
 }
 
 /** Hapus audit log yang lebih tua dari AUDIT_RETENTION_DAYS (default 180; 0 = simpan selamanya). */

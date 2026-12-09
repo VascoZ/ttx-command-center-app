@@ -15,7 +15,8 @@ import RolePresets from './pages/RolePresets';
 import Users from './pages/Users';
 import AuditLog from './pages/AuditLog';
 import Settings from './pages/Settings';
-import Profile from './pages/Profile';
+import Profile, { ForcePasswordChange } from './pages/Profile';
+import Invite from './pages/Invite';
 import MyTeam from './pages/MyTeam';
 import OrgTeams from './pages/OrgTeams';
 import Notifier from './components/Notifier';
@@ -123,6 +124,16 @@ export default function App() {
     );
   }
   if (loading) return <Loading label="Menyiapkan aplikasi…" />;
+  // Password sementara dari koordinator harus diganti sebelum aplikasi bisa dipakai
+  if (user && user.must_change_password) return <ForcePasswordChange />;
+  // Tautan undangan tim: bisa dibuka sebelum maupun sesudah login
+  if (loc.pathname.startsWith('/gabung/')) {
+    return (
+      <Routes>
+        <Route path="/gabung/:token" element={<Invite />} />
+      </Routes>
+    );
+  }
   if (!user) return <Login />;
   // Layar penonton untuk staf yang login: layar penuh tanpa sidebar
   if (/^\/exercises\/\d+\/display\/?$/.test(loc.pathname)) {

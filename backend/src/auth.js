@@ -62,7 +62,7 @@ async function userFromToken(token) {
     const payload = jwt.verify(token, JWT_SECRET);
     if (payload.scope) return null; // token media tidak berlaku untuk API
     const user = await one(
-      'SELECT id, email, name, role, organization, is_active FROM users WHERE id=$1',
+      'SELECT id, email, name, role, organization, is_active, must_change_password FROM users WHERE id=$1',
       [payload.sub]
     );
     if (!user || !user.is_active) return null;
@@ -86,6 +86,11 @@ function requireAuth(req, res, next) {
   userFromToken(token)
     .then((user) => {
       if (!user) return res.status(401).json({ error: 'Sesi tidak valid, silakan login ulang' });
+      // Password sementara (dari koordinator) wajib diganti sebelum akun bisa dipakai.
+      const path = (req.originalUrl || '').split('?')[0];
+      if (user.must_change_password && !['/api/auth/me', '/api/auth/password', '/api/auth/logout'].includes(path)) {
+        return res.status(403).json({ error: 'Ganti password sementara Anda terlebih dahulu', code: 'MUST_CHANGE_PASSWORD' });
+      }
       req.user = user;
       next();
     })

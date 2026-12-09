@@ -66,12 +66,12 @@ function Narrative({ exId, narrative, canEdit, onChange }) {
   );
 }
 
-function Actions({ exId, initial, canEdit }) {
-  const [list, setList] = useState(initial);
+// Daftar rencana disimpan di data laporan (bukan state lokal) agar temuan yang dijadikan rencana
+// dari bagian "Area perbaikan" langsung muncul di sini.
+function Actions({ exId, list, setList, canEdit }) {
   const [run, busy] = useAction();
   const confirm = useConfirm();
   const [f, setF] = useState({ title: '', owner: '', due_date: '', priority: 'sedang' });
-  useEffect(() => setList(initial), [initial]);
   const add = async (e) => {
     e.preventDefault();
     const r = await run(() => api.post(`/exercises/${exId}/actions`, f));
@@ -188,6 +188,13 @@ export default function Report() {
   const canEdit = detail.data && (detail.data.me.is_facilitator || detail.data.me.is_evaluator);
   const s = rep && rep.summary;
   const objectivesAvg = useMemo(() => (rep ? rep.objectives.filter((o) => o.avg_score !== null) : []), [rep]);
+  const setActions = (fn) => setData((r) => ({ ...r, actions: typeof fn === 'function' ? fn(r.actions) : fn }));
+  // Temuan "Area perbaikan" bisa langsung dijadikan rencana perbaikan; fasilitator tinggal mengisi PIC dan tenggat.
+  const addAction = async (text) => {
+    const r = await run(() => api.post(`/exercises/${id}/actions`, { title: text.slice(0, 500), priority: 'sedang' }), 'Ditambahkan ke rencana perbaikan');
+    if (r) setActions((l) => [...l, r]);
+  };
+  const planned = new Set(((rep && rep.actions) || []).map((a) => a.title));
 
   if (loading && !rep) return <Loading />;
   if (error && !rep) return <div className="page"><ErrorBox error={error} onRetry={reload} /><Link to={`/exercises/${id}`}>Kembali ke latihan</Link></div>;
@@ -197,13 +204,13 @@ export default function Report() {
     <div className="page">
       <div className="page-head">
         <div className="grow">
-          <div className="small muted" style={{ letterSpacing: '0.08em' }}>AFTER-ACTION REPORT</div>
+          <div className="small muted">Laporan evaluasi pascalatihan (AAR)</div>
           <h1>{ex.title}</h1>
           <p>
             {ex.status === 'ended' ? 'Selesai' : 'Sedang berlangsung (laporan sementara)'} · durasi simulasi {ex.sim_duration} · waktu nyata {ex.real_duration_min ?? 0} menit
             {ex.started_at ? ` · ${fmtDateTime(ex.started_at)}` : ''}
           </p>
-          <p className="small">Skenario: {ex.scenario_title || '–'} · Preset peran: {ex.preset_name || '–'}</p>
+          <p className="small">Skenario: {ex.scenario_title || 'tanpa skenario'} · Preset peran: {ex.preset_name || 'tanpa preset'}</p>
         </div>
         <div className="row no-print">
           <Link className="btn" to={`/exercises/${id}`}><Icon name="play" /> Buka latihan</Link>
@@ -246,7 +253,16 @@ export default function Report() {
           <div className="card-head"><h2 style={{ color: 'var(--bad-text)' }}>Area perbaikan</h2></div>
           <div className="card-body">
             {rep.improvements.length === 0 ? <span className="muted small">Tidak ada temuan.</span> : (
-              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>{rep.improvements.map((x, i) => <li key={i}>{x.text}{x.source === 'otomatis' && <span className="tiny muted"> (otomatis)</span>}</li>)}</ul>
+              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+                {rep.improvements.map((x, i) => (
+                  <li key={i}>
+                    {x.text}{x.source === 'otomatis' && <span className="tiny muted"> (otomatis)</span>}
+                    {canEdit && (planned.has(x.text.slice(0, 500))
+                      ? <span className="badge good no-print" style={{ marginLeft: 6 }}>sudah di rencana</span>
+                      : <button type="button" className="btn btn-sm btn-ghost no-print" onClick={() => addAction(x.text)}><Icon name="plus" /> Jadikan rencana perbaikan</button>)}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </div>
@@ -399,7 +415,7 @@ export default function Report() {
         </div>
       </div>
 
-      <Actions exId={id} initial={rep.actions} canEdit={canEdit} />
+      <Actions exId={id} list={rep.actions} setList={setActions} canEdit={canEdit} />
 
       {rep.feedback.length > 0 && (
         <div className="card">

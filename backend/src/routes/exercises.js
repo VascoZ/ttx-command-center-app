@@ -137,7 +137,8 @@ router.put(
     const ex = await one(
       `UPDATE exercises SET title=COALESCE($1,title), description=COALESCE($2,description), narrative=COALESCE($3,narrative),
               duration_min=COALESCE($4,duration_min), scheduled_for=$5, briefing=COALESCE($7,briefing),
-              reminded_at=CASE WHEN scheduled_for IS DISTINCT FROM $5 THEN NULL ELSE reminded_at END
+              reminded_at=CASE WHEN scheduled_for IS DISTINCT FROM $5 THEN NULL ELSE reminded_at END,
+              due_prompted_at=CASE WHEN scheduled_for IS DISTINCT FROM $5 THEN NULL ELSE due_prompted_at END
         WHERE id=$6 RETURNING *`,
       [
         str(b.title, { max: 300 }),

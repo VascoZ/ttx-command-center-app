@@ -1,7 +1,45 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useAuth, ROLE_LABEL } from '../auth';
-import { useAction, Field } from '../ui';
+import { useAction, Field, Logo } from '../ui';
+
+/** Layar wajib ganti password setelah koordinator membuat password sementara. */
+export function ForcePasswordChange() {
+  const { user, setUser, logout } = useAuth();
+  const [pw, setPw] = useState({ current_password: '', new_password: '', confirm: '' });
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    if (pw.new_password !== pw.confirm) return setError('Konfirmasi password tidak cocok');
+    setBusy(true);
+    try {
+      await api.post('/auth/password', pw);
+      setUser((u) => ({ ...u, must_change_password: false }));
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+    return undefined;
+  };
+  return (
+    <div className="login-wrap">
+      <form className="card card-pad col" style={{ width: '100%', maxWidth: 420 }} onSubmit={submit}>
+        <div className="row"><Logo size={28} /><h1 style={{ fontSize: 20 }}>Ganti password sementara</h1></div>
+        <p className="small muted">
+          {user.name}, Anda masuk dengan password sementara dari koordinator tim. Buat password baru untuk melanjutkan.
+        </p>
+        {error && <div className="alert bad" role="alert">{error}</div>}
+        <Field label="Password sementara"><input className="input" type="password" autoComplete="current-password" required value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
+        <Field label="Password baru (min. 8 karakter)"><input className="input" type="password" autoComplete="new-password" required minLength={8} value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
+        <Field label="Ulangi password baru"><input className="input" type="password" autoComplete="new-password" required minLength={8} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></Field>
+        <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan password baru'}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>Keluar</button>
+      </form>
+    </div>
+  );
+}
 
 export default function Profile() {
   const { user, setUser } = useAuth();

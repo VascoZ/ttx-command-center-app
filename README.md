@@ -44,15 +44,17 @@ Buka **Pengaturan → Pemeriksaan keamanan** (admin). Semua butir harus hijau: p
 6. Evaluator memberi skor dan catatan observasi.
 7. Fasilitator **Akhiri** → **Laporan AAR** → **Susun otomatis** → **Cetak / PDF**.
 
-### Coba alur peserta: token → lamaran → siap
+### Coba alur peserta: tautan undangan → diterima otomatis → siap
 
-1. Login sebagai admin → menu **Tim instansi**. Salin token tim *Pemkot Mekarsari*.
-2. Di jendela lain, klik **Peserta baru? Daftar akun** di halaman masuk dan buat akun.
-3. Buka **Tim saya**, masukkan token, pilih peran (mis. Pimpinan Daerah), lalu **Gabung ke tim**.
-4. Di daftar **Pelatihan tersedia**, klik **Lamar** pada latihan DEMO.
-5. Fasilitator membuka tab **Persiapan** → kartu **Lamaran peserta** → **Terima**. Tim Pemkot muncul di **Keterisian peran per tim**.
-6. Peserta membuka latihan dan klik **Saya siap**. Tombol **Mulai latihan** aktif setelah semua peserta siap.
-7. Keputusan, eskalasi, dan chat tim Pemkot terpisah dari Pemkab: Sekda Pemkab tidak bisa menyetujui keputusan Pemkot.
+1. Fasilitator membuka latihan DEMO → tab **Persiapan** → **Atur undangan**, centang *Pemkab Sukamaju* dan *Pemkot Mekarsari*, lalu nyalakan **Terima lamaran otomatis dari instansi yang diundang**.
+2. Login sebagai admin → menu **Tim instansi**, salin token tim *Pemkot Mekarsari*. Tautan undangannya `http://<server>:8080/gabung/<token>`. Koordinator tim juga bisa menyalin tautan ini sendiri di menu **Tim saya**.
+3. Buka tautan undangan di jendela lain. Isi nama, email, password, dan pilih peran (mis. Pimpinan Daerah), lalu **Daftar dan gabung**. Akun, keanggotaan tim, dan lamaran ke latihan DEMO dibuat sekaligus, dan lamaran langsung diterima.
+4. Peserta membuka latihan, membaca briefing, lalu klik **Saya siap**. Fasilitator bisa menekan **Ingatkan yang belum siap** bila ada yang terlambat. Saat jadwal mulai tiba, fasilitator diberi tahu berapa peserta yang belum siap.
+5. Keputusan, eskalasi, dan chat tim Pemkot terpisah dari Pemkab: Sekda Pemkab tidak bisa menyetujui keputusan Pemkot.
+
+Cara lama tetap tersedia: daftar lewat **Peserta baru? Daftar akun**, masukkan token di **Tim saya**, lalu **Lamar**. Tanpa terima otomatis, fasilitator menerima lamaran di kartu **Lamaran peserta**. Bergabung ke tim lewat token juga otomatis melamar ke latihan yang mengundang tim itu.
+
+**Lupa password:** koordinator tim membuka **Tim saya** dan menekan ikon kunci di samping nama anggota untuk membuat password sementara. Anggota wajib membuat password baru saat login berikutnya. Password akun selain peserta diatur admin di menu **Pengguna**.
 
 Peserta demo Pemkab sudah diterima dan berstatus siap, jadi latihan DEMO bisa langsung dimulai selama belum ada pelamar baru yang diterima. Setelah latihan DEMO di-**Reset**, akun demo Pemkab otomatis siap lagi, sedangkan peserta lain yang ikut latihan DEMO perlu menekan **Saya siap** kembali. Di latihan demo, peran *Pimpinan Daerah* wajib, jadi tim Pemkot perlu anggota dengan peran itu. Sekda adalah koordinator tim Pemkab.
 
