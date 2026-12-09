@@ -23,10 +23,15 @@ function ResponseForm({ ex, inj, onSaved }) {
   const [content, setContent] = useState(inj.my_response ? inj.my_response.content || '' : '');
   const [run, busy] = useAction();
   const [decide, setDecide] = useState(false);
+  // Daftar inject dimuat ulang setiap ada inject baru atau respons tim lain, sehingga objek my_response selalu baru.
+  // Isi form hanya disetel ulang saat pindah inject atau respons yang tersimpan benar-benar berubah,
+  // supaya teks yang sedang diketik tidak hilang.
+  const savedKey = inj.my_response ? `${inj.my_response.id}:${inj.my_response.updated_at}` : '';
   useEffect(() => {
     setChoice(inj.my_response ? inj.my_response.choice || '' : '');
     setContent(inj.my_response ? inj.my_response.content || '' : '');
-  }, [inj.id, inj.my_response]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inj.id, savedKey]);
   const live = ['running', 'paused'].includes(ex.state.status);
   const submit = async (e) => {
     e.preventDefault();
@@ -38,7 +43,7 @@ function ResponseForm({ ex, inj, onSaved }) {
       {inj.question && <div className="strong">Pertanyaan: {inj.question}</div>}
       {inj.options && inj.options.length > 0 && (
         <fieldset style={{ border: 'none', padding: 0, margin: 0 }} className="grid g2">
-          <legend className="sr-only">Pilihan keputusan</legend>
+          <legend className="sr-only">Pilihan jawaban</legend>
           {inj.options.map((o) => (
             <label key={o} className={`option-pill ${choice === o ? 'selected' : ''}`}>
               <input type="radio" name={`opt-${inj.id}`} checked={choice === o} onChange={() => setChoice(o)} disabled={!live} /> {o}
@@ -46,17 +51,25 @@ function ResponseForm({ ex, inj, onSaved }) {
           ))}
         </fieldset>
       )}
-      <Field label={ex.me.team_id ? 'Respons tim Anda (satu respons per tim, bisa diperbarui)' : 'Respons Anda'}>
-        <textarea className="textarea" value={content} onChange={(e) => setContent(e.target.value)} disabled={!live} placeholder="Jelaskan tindakan yang diambil, siapa yang melakukan, dan pertimbangannya…" />
+      <Field
+        label={ex.me.team_id ? 'Respons tim atas inject ini' : 'Respons Anda atas inject ini'}
+        hint={ex.me.team_id ? 'Setiap tim mengirim satu respons. Anggota tim dapat memperbaruinya selama latihan berlangsung.' : 'Respons dapat diperbarui selama latihan berlangsung.'}>
+        <textarea className="textarea" value={content} onChange={(e) => setContent(e.target.value)} disabled={!live} placeholder="Uraikan tindakan yang diambil, pelaksananya, dan dasar pertimbangannya." />
       </Field>
       {inj.my_response && (
-        <div className="small muted">Terakhir dikirim oleh {inj.my_response.user_name || 'anggota tim'} pada {fmtSim(inj.my_response.sim_time_sec, true)}.</div>
+        <div className="small muted">Respons pertama dikirim pada {fmtSim(inj.my_response.sim_time_sec, true)}. Terakhir diperbarui oleh {inj.my_response.user_name || 'anggota tim'}.</div>
       )}
       {live ? (
-        <div className="row">
-          <button className="btn btn-primary" disabled={busy || (!content.trim() && !choice)}><Icon name="send" /> {inj.my_response ? 'Perbarui respons' : 'Kirim respons'}</button>
-          <button type="button" className="btn" onClick={() => setDecide(true)}>Ajukan keputusan</button>
-        </div>
+        <>
+          <div className="row">
+            <button className="btn btn-primary" disabled={busy || (!content.trim() && !choice)}><Icon name="send" /> {inj.my_response ? 'Perbarui respons' : 'Kirim respons'}</button>
+            <button type="button" className="btn" onClick={() => setDecide(true)}>Ajukan keputusan</button>
+          </div>
+          <div className="small muted">
+            Respons berisi jawaban tim atas inject dan dinilai oleh evaluator. Apabila jawaban tersebut memuat langkah resmi organisasi,
+            misalnya mematikan server atau menerbitkan pengumuman, catat langkah itu melalui Ajukan keputusan agar tercantum dalam Log keputusan.
+          </div>
+        </>
       ) : (
         <div className="alert small">{ex.state.status === 'ended' ? 'Latihan sudah berakhir.' : 'Latihan belum dimulai.'}</div>
       )}
@@ -135,7 +148,7 @@ function FeedbackForm({ ex }) {
   };
   return (
     <div className="card card-pad col">
-      <h2>Latihan telah berakhir — bagaimana pengalaman Anda?</h2>
+      <h2>Latihan telah berakhir. Bagaimana pengalaman Anda?</h2>
       {done && <div className="alert good small">Umpan balik Anda sudah tersimpan. Anda masih dapat memperbaruinya.</div>}
       <Field label="Kepuasan keseluruhan"><Stars value={rating} onChange={setRating} label="Kepuasan keseluruhan" /></Field>
       <Field label="Seberapa realistis skenario ini?"><Stars value={realism} onChange={setRealism} label="Realisme" /></Field>
@@ -267,7 +280,7 @@ export default function PlayerWorkspace({ ex }) {
                 <nav className="card" style={{ flex: '1 1 260px', minWidth: 0, overflow: 'hidden', alignSelf: 'stretch' }} aria-label="Inbox inject">
                   <div className="card-head"><h2 className="grow">Inbox inject</h2>{unread > 0 && <span className="badge warn round">{unread} baru</span>}</div>
                   <div style={{ maxHeight: 640, overflowY: 'auto' }}>
-                    {injects.length === 0 ? <Empty>{status === 'draft' ? 'Inject akan muncul saat latihan berjalan.' : 'Belum ada inject untuk Anda.'}</Empty> : injects.map((i) => (
+                    {injects.length === 0 ? <Empty>{status === 'draft' ? 'Inject akan muncul saat latihan berjalan.' : 'Belum ada inject untuk peran Anda. Inject baru muncul di sini disertai bunyi notifikasi.'}</Empty> : injects.map((i) => (
                       <button key={i.id} className={`inbox-item ${selected === i.id ? 'active' : ''} ${seen.has(i.id) ? '' : 'unread'}`} onClick={() => setSelected(i.id)}>
                         <div className="inbox-meta">
                           <span style={{ color: i.priority === 'kritis' ? 'var(--bad-text)' : i.priority === 'tinggi' ? 'var(--accent)' : undefined }}>{INJECT_TYPES[i.type]}</span>

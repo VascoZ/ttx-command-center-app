@@ -1,11 +1,20 @@
 import { INJECT_TYPES, PRIORITY, fmtSim, fmtOffset } from '../format';
 import { Avatar, Icon } from '../ui';
 
+// Lampiran bisa berasal dari skenario impor (JSON dari luar); hanya izinkan unggahan internal dan http(s),
+// agar URL seperti "javascript:" tidak bisa dijalankan saat peserta mengklik lampiran.
+function safeUrl(u) {
+  const s = String(u || '').trim();
+  return /^\/api\/uploads\/[a-f0-9]{32}\.[a-z0-9]{2,5}$/.test(s) || /^https?:\/\//i.test(s) ? s : null;
+}
+
 function Attachments({ items }) {
-  if (!items || !items.length) return null;
+  if (!Array.isArray(items) || !items.length) return null;
+  const safe = items.map((a) => ({ ...a, url: safeUrl(a && a.url) })).filter((a) => a.url);
+  if (!safe.length) return null;
   return (
     <div className="col tight mt">
-      {items.map((a, i) =>
+      {safe.map((a, i) =>
         a.mime && a.mime.startsWith('image/') ? (
           <a key={i} href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.name} className="attach-img" /></a>
         ) : a.mime && a.mime.startsWith('audio/') ? (

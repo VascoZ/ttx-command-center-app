@@ -64,7 +64,7 @@ function TeamCard({ t, presets, reload }) {
             if (t.members.length && !(await confirm('Ganti set peran? Peran anggota yang tidak ada di preset baru akan dilepas.', { confirmLabel: 'Ganti' }))) return;
             act(() => api.put(`/org-teams/${t.id}`, { preset_id: e.target.value || null }), 'Set peran diganti');
           }}>
-            <option value="">— Tanpa peran —</option>
+            <option value="">Tanpa peran</option>
             {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
@@ -90,7 +90,7 @@ function TeamCard({ t, presets, reload }) {
                     <input type="checkbox" checked={m.is_coordinator} onChange={(e) => act(() => api.put(`/org-teams/${t.id}/members/${m.user_id}`, { is_coordinator: e.target.checked }), e.target.checked ? `${m.name} menjadi koordinator` : 'Koordinator dilepas')} /> Koordinator
                   </label>
                   <select className="select" style={{ width: 'auto', maxWidth: 200 }} aria-label={`Peran ${m.name}`} value={m.player_role_id || ''} onChange={(e) => act(() => api.put(`/org-teams/${t.id}/members/${m.user_id}`, { player_role_id: e.target.value || null }), 'Peran diubah')}>
-                    <option value="">—</option>
+                    <option value="">Tanpa peran</option>
                     {(preset ? preset.roles : []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
                   <button className="btn btn-ghost icon-btn" aria-label={`Keluarkan ${m.name}`} onClick={async () => (await confirm(`Keluarkan ${m.name} dari tim ${t.name}?`, { danger: true, confirmLabel: 'Keluarkan' })) && act(() => api.del(`/org-teams/${t.id}/members/${m.user_id}`), 'Anggota dikeluarkan')}><Icon name="x" /></button>
@@ -145,7 +145,7 @@ export default function OrgTeams() {
           <Field label="Nama instansi"><input className="input" autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="mis. Pemkab Sukamaju" /></Field>
           <Field label="Set peran (preset)" hint="Menentukan peran yang dapat dipilih anggota. Sebaiknya sama dengan preset latihan agar peran terpetakan otomatis.">
             <select className="select" value={form.preset_id} onChange={(e) => setForm({ ...form, preset_id: e.target.value })}>
-              <option value="">— Tanpa peran —</option>
+              <option value="">Tanpa peran</option>
               {presetList.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.roles.length} peran)</option>)}
             </select>
           </Field>

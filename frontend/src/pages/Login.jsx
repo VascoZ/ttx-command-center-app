@@ -104,7 +104,7 @@ export default function Login() {
         <div className="row" style={{ gap: 12, marginBottom: 8 }}>
           <Logo size={34} />
           <div>
-            <div style={{ fontWeight: 700, letterSpacing: '0.03em' }}>TTX COMMAND CENTER</div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>TTX Command Center</div>
             <div className="small muted">Platform tabletop exercise real-time</div>
           </div>
         </div>
@@ -126,11 +126,11 @@ export default function Login() {
           )}
         </form>
         )}
-        {mode === 'login' && hasDemo && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowDemo((v) => !v)}>
+        {mode === 'login' && hasDemo && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowDemo((v) => !v)} aria-expanded={showDemo} aria-controls="demo-accounts">
           {showDemo ? 'Sembunyikan akun demo' : 'Tampilkan akun demo'}
         </button>}
         {mode === 'login' && hasDemo && showDemo && (
-          <div className="card">
+          <div className="card" id="demo-accounts">
             {DEMO.map(([e, p, label]) => (
               <button
                 key={e}

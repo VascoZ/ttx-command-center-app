@@ -116,7 +116,7 @@ export function eventText(e) {
     case 'response_updated':
       return `${p.by}${p.role ? ` (${p.role})` : ''} ${e.type === 'response_updated' ? 'memperbarui' : 'menjawab'} "${p.title}"${p.choice ? ` → ${p.choice}` : ''}`;
     case 'decision_created':
-      return `${p.by}${p.role ? ` (${p.role})` : ''} mengajukan keputusan "${p.decision}"${p.status === 'pending' ? ' — menunggu persetujuan' : ''}`;
+      return `${p.by}${p.role ? ` (${p.role})` : ''} mengajukan keputusan "${p.decision}"${p.status === 'pending' ? ' (menunggu persetujuan)' : ''}`;
     case 'decision_approved':
       return `${p.by} menyetujui "${p.decision}"`;
     case 'decision_rejected':

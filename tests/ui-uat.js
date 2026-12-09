@@ -26,7 +26,8 @@ async function login(page, email, pw) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(pw);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Navigasi utama' }).waitFor();
+  // di ponsel sidebar tersembunyi sampai tombol menu ditekan, jadi cukup tunggu sidebar ada di halaman
+  await page.locator('#sidebar').waitFor({ state: 'attached' });
 }
 const ok = (msg) => console.log('  ✓', msg);
 
@@ -65,7 +66,7 @@ const ok = (msg) => console.log('  ✓', msg);
   await peserta.getByLabel('Password (min. 8 karakter)').fill('password-uat-1');
   await peserta.getByLabel('Ulangi password').fill('password-uat-1');
   await peserta.getByRole('button', { name: 'Daftar', exact: true }).click();
-  await peserta.getByRole('navigation', { name: 'Navigasi utama' }).waitFor();
+  await peserta.locator('#sidebar').waitFor({ state: 'attached' });
   ok('peserta mendaftar & langsung masuk');
   await peserta.getByRole('link', { name: 'Tim saya', exact: true }).click();
   await peserta.getByLabel('Token tim').fill(token.toLowerCase());
@@ -131,11 +132,11 @@ const ok = (msg) => console.log('  ✓', msg);
   const first = peserta.locator('.inbox-item').first();
   await first.waitFor({ timeout: 15000 });
   await first.click();
-  const resp = peserta.getByPlaceholder(/Jelaskan tindakan/);
+  const resp = peserta.getByPlaceholder(/Uraikan tindakan/);
   if (await resp.count()) {
     await resp.fill('Respons UAT: aktifkan tim tanggap insiden.');
     await peserta.getByRole('button', { name: /Kirim respons/ }).click();
-    await peserta.getByText(/Terakhir dikirim oleh/).waitFor();
+    await peserta.getByText(/Terakhir diperbarui oleh/).waitFor();
     ok('peserta menerima inject dan mengirim respons');
   } else ok('peserta menerima inject (tanpa pertanyaan)');
   await shot(peserta, 'peserta-workspace');

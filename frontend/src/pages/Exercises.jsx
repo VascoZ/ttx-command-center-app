@@ -34,7 +34,7 @@ export function CreateExerciseModal({ onClose, defaultScenarioId }) {
       footer={<><button className="btn" onClick={onClose}>Batal</button><button className="btn btn-primary" disabled={busy || !form.title} onClick={submit}>Buat latihan</button></>}>
       <Field label="Skenario">
         <select className="select" value={form.scenario_id} onChange={set('scenario_id')}>
-          <option value="">— Tanpa skenario (kosong) —</option>
+          <option value="">Tanpa skenario (kosong)</option>
           {(scenarios.data || []).map((s) => (
             <option key={s.id} value={s.id}>
               {s.source === 'template' ? '[Template] ' : ''}{s.title} · {s.inject_count} inject
@@ -54,7 +54,7 @@ export function CreateExerciseModal({ onClose, defaultScenarioId }) {
       <div className="grid g3">
         <Field label="Preset peran player" hint="Peran tersalin ke latihan dan bisa diubah.">
           <select className="select" value={form.preset_id} onChange={set('preset_id')}>
-            <option value="">— Tanpa peran —</option>
+            <option value="">Tanpa peran</option>
             {(presets.data || []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.roles.length} peran)</option>)}
           </select>
         </Field>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { useSocketEvent, useResync } from '../socket';
-import { useAsync, useAction, Modal, Field, Empty, Icon, RoleTag } from '../ui';
+import { useAsync, useAction, Modal, Field, Empty, Icon, RoleTag, DataState } from '../ui';
 import { DECISION_STATUS, STATEMENT_CHANNEL, fmtSim } from '../format';
 
 function upsert(list, item) {
@@ -17,29 +17,38 @@ function upsert(list, item) {
 export function DecisionForm({ ex, injectId, onClose, onDone }) {
   const [form, setForm] = useState({ decision: '', owner: '', rationale: '' });
   const [run, busy] = useAction();
+  const needsApproval = !ex.me.can_approve && ex.roles.some((r) => r.can_approve);
   const submit = async () => {
-    const r = await run(() => api.post(`/exercises/${ex.id}/decisions`, { ...form, inject_id: injectId || null }), 'Keputusan dicatat');
+    const r = await run(
+      () => api.post(`/exercises/${ex.id}/decisions`, { ...form, inject_id: injectId || null }),
+      needsApproval ? 'Keputusan diajukan dan menunggu persetujuan' : 'Keputusan dicatat dalam Log keputusan',
+    );
     if (r) {
       onDone && onDone(r);
       onClose();
     }
   };
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const needsApproval = !ex.me.can_approve && ex.roles.some((r) => r.can_approve);
   return (
     <Modal title="Ajukan keputusan" onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Batal</button><button className="btn btn-primary" disabled={busy || !form.decision.trim()} onClick={submit}>{needsApproval ? 'Ajukan untuk persetujuan' : 'Catat keputusan'}</button></>}>
-      {needsApproval && <div className="alert info small">Keputusan dari peran Anda membutuhkan persetujuan peran penyetuju (mis. pimpinan).</div>}
-      <Field label="Keputusan"><textarea className="textarea" value={form.decision} onChange={set('decision')} placeholder="mis. Isolasi seluruh jaringan OPD dari internet" /></Field>
-      <Field label="Penanggung jawab pelaksana"><input className="input" value={form.owner} onChange={set('owner')} /></Field>
-      <Field label="Alasan / pertimbangan"><textarea className="textarea" value={form.rationale} onChange={set('rationale')} /></Field>
+      footer={<><button className="btn" onClick={onClose}>Batal</button><button className="btn btn-primary" disabled={busy || !form.decision.trim()} onClick={submit}>{needsApproval ? 'Ajukan untuk disetujui' : 'Catat keputusan'}</button></>}>
+      <p className="small muted">
+        Keputusan adalah langkah resmi yang diambil organisasi dalam menangani insiden. Setiap keputusan tercantum dalam Log keputusan
+        yang dapat dilihat seluruh anggota tim dan menjadi bahan laporan evaluasi (AAR).
+        {injectId && ' Keputusan ini akan dikaitkan dengan inject yang sedang Anda buka.'}
+      </p>
+      {needsApproval && <div className="alert info small">Peran Anda tidak berwenang menyetujui keputusan. Keputusan ini baru berlaku setelah disetujui oleh peran yang berwenang, misalnya Pimpinan Daerah.</div>}
+      <Field label="Isi keputusan"><textarea className="textarea" value={form.decision} onChange={set('decision')} placeholder="Contoh: Memutus koneksi internet seluruh jaringan OPD" /></Field>
+      <Field label="Penanggung jawab pelaksanaan" hint="Peran atau unit yang melaksanakan keputusan."><input className="input" value={form.owner} onChange={set('owner')} placeholder="Contoh: Tim Teknis / CSIRT" /></Field>
+      <Field label="Dasar pertimbangan"><textarea className="textarea" value={form.rationale} onChange={set('rationale')} placeholder="Uraikan alasan dan risiko yang dipertimbangkan." /></Field>
     </Modal>
   );
 }
 
 export function DecisionList({ ex, compact }) {
   const resync = useResync();
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/decisions`), [ex.id, resync]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/decisions`), [ex.id, resync]);
+  const { data, setData } = q;
   const [run, busy] = useAction();
   const [review, setReview] = useState(null);
   const [note, setNote] = useState('');
@@ -68,7 +77,12 @@ export function DecisionList({ ex, compact }) {
         {canCreate && <button className="btn btn-sm btn-primary" onClick={() => setShowForm(true)}><Icon name="plus" /> Keputusan</button>}
       </div>
       <div className={compact ? 'card-scroll' : ''}>
-        {list.length === 0 ? <Empty>Belum ada keputusan.</Empty> : (
+        <DataState q={q} label="Memuat log keputusan…">
+        {list.length === 0 ? (
+          <Empty hint={canCreate ? 'Catat langkah resmi melalui tombol Keputusan, atau dari inject yang sedang dibuka.' : 'Keputusan yang diajukan peserta akan tercatat di sini.'}>
+            Belum ada keputusan yang diajukan.
+          </Empty>
+        ) : (
           <div className="feed">
             {list.map((d) => {
               const st = DECISION_STATUS[d.status];
@@ -87,7 +101,7 @@ export function DecisionList({ ex, compact }) {
                     <div className="row">
                       <span className={`badge ${st.cls}`}>{st.label}</span>
                       {d.approver_name && d.status !== 'pending' && d.approved_by !== d.user_id && (
-                        <span className="small muted">oleh {d.approver_name}{d.sim_approved_sec ? ` · ${fmtSim(d.sim_approved_sec, true)}` : ''}{d.approval_note ? ` — "${d.approval_note}"` : ''}</span>
+                        <span className="small muted">oleh {d.approver_name}{d.sim_approved_sec ? ` · ${fmtSim(d.sim_approved_sec, true)}` : ''}{d.approval_note ? `. Catatan: "${d.approval_note}"` : ''}</span>
                       )}
                       {d.status === 'pending' && ex.me.can_approve && live && (
                         <button className="btn btn-sm btn-outline-accent" onClick={() => setReview(d)}>Tinjau</button>
@@ -99,6 +113,7 @@ export function DecisionList({ ex, compact }) {
             })}
           </div>
         )}
+        </DataState>
       </div>
       {showForm && <DecisionForm ex={ex} onClose={() => setShowForm(false)} onDone={(d) => setData((l) => upsert(l, d))} />}
       {review && (
@@ -107,7 +122,7 @@ export function DecisionList({ ex, compact }) {
           <div className="alert">
             <div className="strong">{review.decision}</div>
             <div className="small muted mt-s">Diajukan oleh {review.user_name}{review.role_name ? ` (${review.role_name})` : ''}</div>
-            {review.rationale && <div className="small mt-s">Alasan: {review.rationale}</div>}
+            {review.rationale && <div className="small mt-s">Dasar pertimbangan: {review.rationale}</div>}
           </div>
           <Field label="Catatan persetujuan (opsional)"><textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         </Modal>
@@ -144,7 +159,8 @@ export function StatementForm({ ex, onClose }) {
 
 export function StatementList({ ex, compact }) {
   const resync = useResync();
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/statements`), [ex.id, resync]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/statements`), [ex.id, resync]);
+  const { data, setData } = q;
   const [show, setShow] = useState(false);
   useSocketEvent('statement:new', (s) => s.exercise_id === ex.id && setData((l) => upsert(l, s)));
   const live = ex.state && ['running', 'paused'].includes(ex.state.status);
@@ -156,7 +172,12 @@ export function StatementList({ ex, compact }) {
         {ex.me.can_statement && live && <button className="btn btn-sm btn-primary" onClick={() => setShow(true)}><Icon name="mega" /> Pernyataan</button>}
       </div>
       <div className={compact ? 'card-scroll' : ''}>
-        {list.length === 0 ? <Empty>Belum ada pernyataan publik.</Empty> : (
+        <DataState q={q} label="Memuat kanal publik…">
+        {list.length === 0 ? (
+          <Empty hint={ex.me.can_statement && live ? 'Terbitkan pernyataan melalui tombol Pernyataan. Isinya terlihat oleh seluruh peserta.' : 'Pernyataan yang diterbitkan peran berwenang, misalnya Humas, akan tampil di sini.'}>
+            Belum ada pernyataan publik.
+          </Empty>
+        ) : (
           <div className="feed">
             {list.map((s) => (
               <div className="feed-item" key={s.id}>
@@ -170,6 +191,7 @@ export function StatementList({ ex, compact }) {
             ))}
           </div>
         )}
+        </DataState>
       </div>
       {show && <StatementForm ex={ex} onClose={() => setShow(false)} />}
     </div>
@@ -196,7 +218,7 @@ export function EscalationForm({ ex, onClose }) {
           {others.length > 0 && <optgroup label="Peran lain">{others.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>}
         </select>
       </Field>
-      <Field label="Perihal"><input className="input" value={form.subject} onChange={set('subject')} placeholder="mis. Backup ikut terenkripsi — butuh keputusan" /></Field>
+      <Field label="Perihal"><input className="input" value={form.subject} onChange={set('subject')} placeholder="Contoh: Backup ikut terenkripsi, perlu keputusan pimpinan" /></Field>
       <Field label="Detail"><textarea className="textarea" value={form.body} onChange={set('body')} /></Field>
     </Modal>
   );
@@ -204,7 +226,8 @@ export function EscalationForm({ ex, onClose }) {
 
 export function EscalationList({ ex, compact }) {
   const resync = useResync();
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/escalations`), [ex.id, resync]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/escalations`), [ex.id, resync]);
+  const { data, setData } = q;
   const [show, setShow] = useState(false);
   const [run] = useAction();
   useSocketEvent('escalation:new', (e) => e.exercise_id === ex.id && setData((l) => upsert(l, e)));
@@ -224,7 +247,12 @@ export function EscalationList({ ex, compact }) {
         {ex.me.can_escalate && live && <button className="btn btn-sm btn-danger" onClick={() => setShow(true)}><Icon name="alert" /> Eskalasi</button>}
       </div>
       <div className={compact ? 'card-scroll' : ''}>
-        {list.length === 0 ? <Empty>Belum ada eskalasi.</Empty> : (
+        <DataState q={q} label="Memuat eskalasi…">
+        {list.length === 0 ? (
+          <Empty hint={ex.me.can_escalate && live ? 'Kirim eskalasi melalui tombol Eskalasi bila suatu masalah perlu segera diputuskan peran lain.' : 'Eskalasi yang Anda kirim atau yang ditujukan ke peran Anda akan tampil di sini.'}>
+            Belum ada eskalasi.
+          </Empty>
+        ) : (
           <div className="feed">
             {list.map((e) => (
               <div className="feed-item" key={e.id}>
@@ -242,6 +270,7 @@ export function EscalationList({ ex, compact }) {
             ))}
           </div>
         )}
+        </DataState>
       </div>
       {show && <EscalationForm ex={ex} onClose={() => setShow(false)} />}
     </div>

@@ -101,10 +101,12 @@ async function review(req, res, approve) {
   if (d0.status !== 'pending') bad('Keputusan ini sudah diproses');
   if (ctx.ex.status === 'ended') bad('Latihan sudah berakhir');
   const sim = simSeconds(ctx.ex);
-  await one(
-    `UPDATE decisions SET status=$1, approved_by=$2, approval_note=$3, approved_at=now(), sim_approved_sec=$4 WHERE id=$5 RETURNING id`,
+  // status='pending' di WHERE: bila dua penyetuju menekan tombol bersamaan, hanya yang pertama yang tercatat
+  const done = await one(
+    `UPDATE decisions SET status=$1, approved_by=$2, approval_note=$3, approved_at=now(), sim_approved_sec=$4 WHERE id=$5 AND status='pending' RETURNING id`,
     [approve ? 'approved' : 'rejected', req.user.id, str(req.body.note, { max: 2000 }), sim, d0.id]
   );
+  if (!done) bad('Keputusan ini sudah diproses');
   const d = await decisionById(d0.id);
   emitDecision(d, 'decision:updated');
   await logEvent(

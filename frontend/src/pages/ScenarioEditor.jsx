@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, downloadJson } from '../api';
 import { useAsync, useAction, useConfirm, Loading, ErrorBox, Empty, Icon, Modal, Field } from '../ui';
@@ -6,7 +6,7 @@ import { CATEGORY, DIFFICULTY, INJECT_TYPES, PRIORITY, fmtOffset } from '../form
 import { AttachmentEditor } from '../components/Injects';
 
 const ROLE_CODES = [
-  ['', '— Semua peran —'],
+  ['', 'Semua peran'],
   ['leader', 'Pimpinan (leader)'],
   ['it_head', 'Kepala TI / CISO (it_head)'],
   ['tech', 'Tim teknis (tech)'],
@@ -45,7 +45,7 @@ function InjectModal({ scenario, inject, onClose, onSaved }) {
       </div>
       <div className="grid g2">
         <Field label="Target peran (kode)" hint="Dipetakan ke peran preset saat latihan dibuat."><select className="select" value={f.target_role || ''} onChange={set('target_role')}>{ROLE_CODES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-        <Field label="Target tim" hint="Dipakai bila target peran kosong."><select className="select" value={f.target_team || ''} onChange={set('target_team')}><option value="">— Semua tim —</option>{scenario.teams.map((t) => <option key={t} value={t}>{t}</option>)}</select></Field>
+        <Field label="Target tim" hint="Dipakai bila target peran kosong."><select className="select" value={f.target_team || ''} onChange={set('target_team')}><option value="">Semua tim</option>{scenario.teams.map((t) => <option key={t} value={t}>{t}</option>)}</select></Field>
       </div>
       <Field label="Judul"><input className="input" value={f.title || ''} onChange={set('title')} /></Field>
       <Field label="Isi"><textarea className="textarea" style={{ minHeight: 120 }} value={f.content || ''} onChange={set('content')} /></Field>
@@ -69,8 +69,13 @@ export default function ScenarioEditor() {
   const [run, busy] = useAction();
   const confirm = useConfirm();
 
+  // Data skenario dimuat ulang setiap inject atau objective diubah. Form utama hanya diisi saat skenario
+  // pertama kali dibuka, supaya perubahan judul/narasi yang belum disimpan tidak tertimpa.
+  const formFor = useRef(null);
   useEffect(() => {
-    if (s) setForm({ title: s.title, category: s.category, difficulty: s.difficulty, duration_min: s.duration_min, summary: s.summary || '', narrative: s.narrative || '', teams: s.teams.join('\n'), preset_id: s.preset_id || '', industry: s.industry || '', threat_type: s.threat_type || '' });
+    if (!s || formFor.current === s.id) return;
+    formFor.current = s.id;
+    setForm({ title: s.title, category: s.category, difficulty: s.difficulty, duration_min: s.duration_min, summary: s.summary || '', narrative: s.narrative || '', teams: s.teams.join('\n'), preset_id: s.preset_id || '', industry: s.industry || '', threat_type: s.threat_type || '' });
   }, [s]);
 
   if (loading && !s) return <Loading />;
@@ -99,7 +104,7 @@ export default function ScenarioEditor() {
               <Field label="Kategori"><select className="select" value={form.category} onChange={set('category')}>{Object.entries(CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               <Field label="Kesulitan"><select className="select" value={form.difficulty} onChange={set('difficulty')}>{Object.entries(DIFFICULTY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               <Field label="Durasi (menit)"><input className="input" type="number" value={form.duration_min} onChange={set('duration_min')} /></Field>
-              <Field label="Preset peran"><select className="select" value={form.preset_id} onChange={set('preset_id')}><option value="">—</option>{(presets.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+              <Field label="Preset peran"><select className="select" value={form.preset_id} onChange={set('preset_id')}><option value="">Tanpa preset</option>{(presets.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             </div>
             <Field label="Ringkasan"><textarea className="textarea" value={form.summary} onChange={set('summary')} /></Field>
             <Field label="Narasi pembuka"><textarea className="textarea" style={{ minHeight: 140 }} value={form.narrative} onChange={set('narrative')} /></Field>

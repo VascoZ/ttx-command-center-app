@@ -100,7 +100,7 @@ export default function Users() {
           </div>
           <Field label={edit.id ? 'Password baru (kosongkan bila tidak diubah)' : 'Password (min. 8 karakter)'}><input className="input" type="password" autoComplete="new-password" value={edit.password} onChange={(e) => setEdit({ ...edit, password: e.target.value })} /></Field>
           {edit.id && <label className="check"><input type="checkbox" checked={edit.is_active} onChange={(e) => setEdit({ ...edit, is_active: e.target.checked })} /> Akun aktif</label>}
-          <div className="small muted">Peran global menentukan menu yang tersedia. Peran player (mis. Humas, CSIRT) diatur per latihan.</div>
+          <div className="small muted">Peran global menentukan menu yang tersedia. Peran peserta (mis. Humas, CSIRT) diatur per latihan.</div>
         </Modal>
       )}
       {bulk && (

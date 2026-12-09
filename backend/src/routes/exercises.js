@@ -1,7 +1,7 @@
 const express = require('express');
 const { one, many, query, tx } = require('../db');
 const { canDesign, exerciseContext, audit } = require('../auth');
-const { ah, id, optId, str, oneOf, bool, forbid, notFound, bad } = require('../util');
+const { ah, id, optId, str, oneOf, bool, forbid, notFound, bad, cleanAttachments } = require('../util');
 const { createExercise, copyPresetRoles } = require('../services');
 const { simSeconds, publicState } = require('../simclock');
 const { emit, logEvent, presenceList } = require('../realtime');
@@ -533,7 +533,7 @@ function injectFields(b) {
     content: str(b.content, { max: 20000 }) || '',
     question: str(b.question, { max: 2000 }) || '',
     options: JSON.stringify(Array.isArray(b.options) ? b.options.map(String).filter((s) => s.trim()).slice(0, 8) : []),
-    attachments: JSON.stringify(Array.isArray(b.attachments) ? b.attachments.slice(0, 10) : []),
+    attachments: JSON.stringify(cleanAttachments(b.attachments)),
     requires_response: b.requires_response === undefined ? true : bool(b.requires_response),
     priority: oneOf(b.priority, PRIORITIES, 'normal'),
   };
@@ -696,22 +696,27 @@ misc.post(
     const choice = str(req.body.choice, { max: 500 });
     if (!content && !choice) bad('Isi respons atau pilih salah satu opsi');
     const sim = simSeconds(ctx.ex);
-    const existing = ctx.teamId
-      ? await one('SELECT * FROM responses WHERE inject_id=$1 AND team_id=$2', [inj.id, ctx.teamId])
-      : await one('SELECT * FROM responses WHERE inject_id=$1 AND user_id=$2 AND team_id IS NULL', [inj.id, req.user.id]);
-    let r;
-    if (existing) {
-      r = await one(
-        `UPDATE responses SET content=$1, choice=$2, user_id=$3, exercise_role_id=$4, updated_at=now() WHERE id=$5 RETURNING *`,
-        [content, choice, req.user.id, ctx.roleId, existing.id]
-      );
-    } else {
-      r = await one(
-        `INSERT INTO responses(inject_id, exercise_id, team_id, user_id, exercise_role_id, content, choice, sim_time_sec)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [inj.id, inj.exercise_id, ctx.teamId, req.user.id, ctx.roleId, content, choice, sim]
-      );
-    }
+    // Kunci per (inject, tim/pengguna) selama transaksi: bila dua anggota tim mengirim respons pertama
+    // bersamaan, yang kedua menunggu lalu memperbarui respons yang sama, bukan membuat duplikat.
+    const { existing, r } = await tx(async (c) => {
+      await c.query('SELECT pg_advisory_xact_lock($1, $2)', [inj.id, ctx.teamId ? ctx.teamId : -req.user.id]);
+      const ex0 = (
+        ctx.teamId
+          ? await c.query('SELECT * FROM responses WHERE inject_id=$1 AND team_id=$2', [inj.id, ctx.teamId])
+          : await c.query('SELECT * FROM responses WHERE inject_id=$1 AND user_id=$2 AND team_id IS NULL', [inj.id, req.user.id])
+      ).rows[0];
+      const out = ex0
+        ? await c.query(
+            `UPDATE responses SET content=$1, choice=$2, user_id=$3, exercise_role_id=$4, updated_at=now() WHERE id=$5 RETURNING *`,
+            [content, choice, req.user.id, ctx.roleId, ex0.id]
+          )
+        : await c.query(
+            `INSERT INTO responses(inject_id, exercise_id, team_id, user_id, exercise_role_id, content, choice, sim_time_sec)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+            [inj.id, inj.exercise_id, ctx.teamId, req.user.id, ctx.roleId, content, choice, sim]
+          );
+      return { existing: ex0 || null, r: out.rows[0] };
+    });
     const payload = {
       ...r,
       user_name: req.user.name,

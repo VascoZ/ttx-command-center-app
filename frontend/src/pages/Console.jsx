@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useSocketEvent, useResync } from '../socket';
-import { useToast, Empty, Icon, RoleTag } from '../ui';
+import { useToast, Empty, Icon, RoleTag, KindLegend } from '../ui';
 import { fmtSim, eventText, eventKind, MEMBER_ROLE } from '../format';
 import { InjectTable } from '../components/Injects';
 import Chat from '../components/Chat';
@@ -12,13 +12,14 @@ import Evaluation from './console/Evaluation';
 
 function ActivityFeed({ events, limit = 40 }) {
   const list = events.slice(-limit).reverse();
-  if (!list.length) return <Empty>Belum ada aktivitas.</Empty>;
+  if (!list.length) return <Empty hint="Inject terkirim, respons, keputusan, dan eskalasi akan tercatat di sini.">Belum ada aktivitas.</Empty>;
   return (
     <div className="feed">
+      <div style={{ padding: '8px 16px' }}><KindLegend /></div>
       {list.map((e) => (
         <div className="feed-item" key={e.id}>
           <span className="feed-time">{fmtSim(e.sim_time_sec, true)}</span>
-          <span className={`dot`} style={{ marginTop: 6, background: { inject: 'var(--accent)', response: 'var(--good)', decision: 'var(--info)', statement: '#f472b6', escalation: 'var(--bad)', observation: 'var(--purple)' }[eventKind(e.type)] || 'var(--line-2)' }} />
+          <span className={`kind-dot k-${eventKind(e.type)}`} style={{ marginTop: 6 }} aria-hidden="true" />
           <span className="grow">{eventText(e)}</span>
         </div>
       ))}
@@ -195,7 +196,7 @@ export default function Console({ ex, simNow, online }) {
           <div className="card-head"><h2>Peserta</h2></div>
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran player</th><th>Tim</th><th>Status</th></tr></thead>
+              <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran peserta</th><th>Tim</th><th>Status</th></tr></thead>
               <tbody>
                 {ex.members.map((m) => {
                   const r = ex.roles.find((x) => x.id === m.exercise_role_id);

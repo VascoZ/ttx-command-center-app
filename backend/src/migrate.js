@@ -413,6 +413,26 @@ ALTER TABLE exercises ADD COLUMN IF NOT EXISTS display_key TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_exercises_display_key ON exercises(display_key) WHERE display_key IS NOT NULL;
 `,
   },
+  {
+    // Ganti tanda pisah panjang pada teks bawaan seed dan generator lama yang sudah tersimpan.
+    // Hanya mencocokkan kalimat persis buatan aplikasi; teks yang ditulis pengguna tidak disentuh.
+    name: '007_teks_tanpa_tanda_pisah',
+    sql: `
+UPDATE exercises SET title='DEMO: Simulasi Ransomware Pemkab Sukamaju' WHERE title='DEMO — Simulasi Ransomware Pemkab Sukamaju';
+UPDATE exercises SET briefing=replace(briefing, 'Tidak ada jawaban benar/salah — fokus pada proses dan koordinasi.', 'Tidak ada jawaban benar atau salah. Fokus latihan ini adalah proses dan koordinasi.')
+ WHERE briefing LIKE '%Tidak ada jawaban benar/salah — fokus pada proses dan koordinasi.%';
+UPDATE exercise_injects SET content=regexp_replace(regexp_replace(regexp_replace(content,
+    'portal Tor berikut\\. — ', 'portal Tor berikut. Tertanda, '),
+    'Lumpuh" — ([0-9.]+ repost, [0-9.]+ suka)\\.', 'Lumpuh" (\\1).'),
+    'sih\\?" — disertai tangkapan layar', 'sih?" Unggahan ini disertai tangkapan layar')
+ WHERE content LIKE '% — %';
+UPDATE scenario_injects SET content=regexp_replace(regexp_replace(regexp_replace(content,
+    'portal Tor berikut\\. — ', 'portal Tor berikut. Tertanda, '),
+    'Lumpuh" — ([0-9.]+ repost, [0-9.]+ suka)\\.', 'Lumpuh" (\\1).'),
+    'sih\\?" — disertai tangkapan layar', 'sih?" Unggahan ini disertai tangkapan layar')
+ WHERE content LIKE '% — %';
+`,
+  },
 ];
 
 async function migrate() {

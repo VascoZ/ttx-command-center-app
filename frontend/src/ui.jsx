@@ -8,7 +8,6 @@ const P = {
   pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
   stop: 'M5 5h14v14H5z',
   book: 'M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11',
-  spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
   users: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
@@ -40,6 +39,13 @@ const P = {
   target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z',
   printer: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
+  // dokumen dengan tanda tambah: generator menyusun skenario baru dari template
+  filePlus: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 12v6M9 15h6',
+  // gedung: tim instansi (pemda, OPD)
+  building: 'M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2',
+  // dokumen bergaris: menyusun teks narasi laporan
+  fileText: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h8M8 9h2',
+  expand: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
 };
 export function Icon({ name, size = 16, className, title }) {
   return (
@@ -63,10 +69,12 @@ export function Logo({ size = 22 }) {
 const ToastCtx = createContext(() => {});
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([]);
+  const dismiss = useCallback((id) => setItems((x) => x.filter((i) => i.id !== id)), []);
   const push = useCallback((t) => {
     const id = Math.random().toString(36).slice(2);
     const item = typeof t === 'string' ? { title: t } : t;
-    setItems((x) => [...x.slice(-4), { id, ...item }]);
+    // maksimal 3 toast sekaligus agar tidak menutupi banyak layar
+    setItems((x) => [...x.slice(-2), { id, ...item }]);
     setTimeout(() => setItems((x) => x.filter((i) => i.id !== id)), item.duration || 5000);
   }, []);
   return (
@@ -75,8 +83,13 @@ export function ToastProvider({ children }) {
       <div className="toasts" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={`toast ${t.kind || ''}`}>
-            <div className="t-title">{t.title}</div>
-            {t.body && <div className="small muted" style={{ marginTop: 2 }}>{t.body}</div>}
+            <div className="grow">
+              <div className="t-title">{t.title}</div>
+              {t.body && <div className="small muted" style={{ marginTop: 2 }}>{t.body}</div>}
+            </div>
+            <button type="button" className="btn btn-ghost icon-btn" onClick={() => dismiss(t.id)} aria-label="Tutup notifikasi">
+              <Icon name="x" size={14} />
+            </button>
           </div>
         ))}
       </div>
@@ -121,8 +134,12 @@ export const useConfirm = () => useContext(ConfirmCtx);
 /* ---------- Modal ---------- */
 export function Modal({ title, onClose, children, footer, wide }) {
   const ref = useRef(null);
+  // onClose dari pemanggil biasanya arrow function baru di tiap render; simpan di ref
+  // supaya effect fokus hanya jalan sekali saat modal dibuka, bukan di tiap ketikan.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose && onClose();
+    const onKey = (e) => e.key === 'Escape' && onCloseRef.current && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     const prev = document.activeElement;
     const el = ref.current && ref.current.querySelector('input, select, textarea, button:not(.modal-x)');
@@ -131,7 +148,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
       document.removeEventListener('keydown', onKey);
       if (prev && prev.focus) prev.focus();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
@@ -160,19 +177,65 @@ export function Field({ label, children, hint }) {
     </label>
   );
 }
-export function Loading({ label = 'Memuat…' }) {
+export function Loading({ label = 'Memuat…', inline }) {
   return (
-    <div className="loading-page">
-      <span className="spinner" /> {label}
+    <div className={inline ? 'loading-inline' : 'loading-page'} role="status">
+      <span className="spinner" aria-hidden="true" /> {label}
     </div>
   );
 }
-export function Empty({ children }) {
-  return <div className="empty">{children}</div>;
+/** Keadaan kosong: kalimat utama menjelaskan kenapa kosong, `hint` memberi langkah berikutnya. */
+export function Empty({ children, hint }) {
+  return (
+    <div className="empty">
+      {children}
+      {hint && <span className="empty-hint">{hint}</span>}
+    </div>
+  );
 }
-export function ErrorBox({ error }) {
+export function ErrorBox({ error, onRetry }) {
   if (!error) return null;
-  return <div className="alert bad">{error.message || String(error)}</div>;
+  return (
+    <div className="alert bad row" role="alert">
+      <span className="grow">{error.message || String(error)}</span>
+      {onRetry && <button type="button" className="btn btn-sm" onClick={onRetry}>Coba lagi</button>}
+    </div>
+  );
+}
+
+/**
+ * Bungkus isi yang datanya dari useAsync: tampilkan status memuat atau galat (dengan tombol coba lagi)
+ * sebelum data pertama tiba, agar daftar kosong tidak tampil seolah datanya memang tidak ada.
+ */
+export function DataState({ q, label = 'Memuat data…', children }) {
+  if (q.error && !q.data) {
+    return (
+      <div className="state-box">
+        <ErrorBox error={{ message: `Data gagal dimuat: ${q.error.message || q.error}` }} onRetry={q.reload} />
+      </div>
+    );
+  }
+  if (q.loading && !q.data) return <Loading inline label={label} />;
+  return children;
+}
+
+/** Legenda warna kategori kejadian di timeline dan aktivitas. */
+const KINDS = [
+  ['inject', 'Inject'],
+  ['response', 'Respons'],
+  ['decision', 'Keputusan'],
+  ['statement', 'Pernyataan publik'],
+  ['escalation', 'Eskalasi'],
+  ['observation', 'Observasi / pengumuman'],
+];
+export function KindLegend({ only }) {
+  return (
+    <div className="kind-legend" aria-label="Keterangan warna">
+      {KINDS.filter(([k]) => !only || only.includes(k)).map(([k, label]) => (
+        <span key={k}><span className={`kind-dot k-${k}`} aria-hidden="true" />{label}</span>
+      ))}
+    </div>
+  );
 }
 export function StatusPill({ status }) {
   const s = STATUS[status] || STATUS.draft;

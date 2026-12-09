@@ -170,7 +170,7 @@ router.get(
         : 'Tidak ada akun demo aktif dengan password demo.');
 
     add('https', req.secure, 'Akses lewat HTTPS',
-      req.secure ? 'Koneksi terenkripsi.' : 'Aplikasi diakses lewat HTTP biasa. Jalankan profil https (Caddy) — lihat README bagian HTTPS.');
+      req.secure ? 'Koneksi terenkripsi.' : 'Aplikasi diakses lewat HTTP biasa. Jalankan profil https (Caddy), lihat README bagian HTTPS.');
 
     const dbDefault = /ttx-ganti-password/.test(process.env.DATABASE_URL || '');
     add('db_password', !dbDefault, 'Password database bukan bawaan', dbDefault ? 'Ganti DB_PASSWORD di .env (berlaku untuk database baru).' : 'Password database sudah diganti.');
@@ -183,7 +183,7 @@ router.get(
           : `Backup terakhir ${b.file} (${b.at.toISOString()}).${fresh ? '' : ' Lebih dari 36 jam yang lalu!'}`);
 
     const reg = await registrationEnabled();
-    add('registration', true, 'Pendaftaran mandiri', reg ? 'Aktif — siapa pun di jaringan bisa membuat akun peserta (tanpa token tim mereka tidak bisa melihat latihan).' : 'Nonaktif.');
+    add('registration', true, 'Pendaftaran mandiri', reg ? 'Aktif. Siapa pun di jaringan bisa membuat akun peserta, tetapi tanpa token tim mereka tidak bisa melihat latihan.' : 'Nonaktif.');
 
     res.json({ checks, ok: checks.every((c) => c.ok) });
   })

@@ -42,7 +42,7 @@ export default function RolePresets() {
   return (
     <div className="page">
       <div className="page-head">
-        <div className="grow"><h1>Peran player kustom</h1><p>Preset sektor menentukan peran yang tersedia saat membuat latihan. Inject dapat ditujukan ke peran tertentu.</p></div>
+        <div className="grow"><h1>Peran peserta kustom</h1><p>Preset sektor menentukan peran yang tersedia saat membuat latihan. Inject dapat ditujukan ke peran tertentu.</p></div>
         <button className="btn" onClick={() => setPresetModal({ name: '', sector: '', description: '', copy_from: active || '' })}><Icon name="plus" /> Preset baru</button>
         {preset && <button className="btn btn-primary" onClick={() => setEdit({ color: '#4C9AFF' })}><Icon name="plus" /> Tambah peran</button>}
       </div>
@@ -101,7 +101,7 @@ export default function RolePresets() {
           {!presetModal.id && (
             <Field label="Salin peran dari preset (opsional)">
               <select className="select" value={presetModal.copy_from} onChange={(e) => setPresetModal({ ...presetModal, copy_from: e.target.value })}>
-                <option value="">— Mulai kosong —</option>
+                <option value="">Mulai kosong</option>
                 {(data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </Field>

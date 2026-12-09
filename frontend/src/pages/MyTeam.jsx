@@ -104,7 +104,7 @@ function TeamCard({ me }) {
         <div>
           <div className="field-label">Anggota ({me.members.length})</div>
           {me.members.map((m) => (
-            <div key={m.user_id} className="row small"><span className="grow">{m.name}{m.is_coordinator && <span className="badge info" style={{ marginLeft: 6 }}>koordinator</span>}</span><span className="muted">{m.role_name || '—'}</span></div>
+            <div key={m.user_id} className="row small"><span className="grow">{m.name}{m.is_coordinator && <span className="badge info" style={{ marginLeft: 6 }}>koordinator</span>}</span><span className="muted">{m.role_name || 'Belum memilih peran'}</span></div>
           ))}
         </div>
         <div className="tiny muted">Untuk pindah tim atau mengganti peran, hubungi admin.</div>
@@ -129,7 +129,7 @@ function TeamProgress({ members }) {
         else badge = APP_STATUS[m.application_status] || ['', 'belum melamar'];
         return (
           <div key={m.user_id} className="row small nowrap-row">
-            <span className="grow">{m.name} <span className="muted">· {m.role_name || '—'}</span></span>
+            <span className="grow">{m.name} <span className="muted">· {m.role_name || 'belum memilih peran'}</span></span>
             <span className={`badge ${badge[0]}`}>{badge[1]}</span>
           </div>
         );

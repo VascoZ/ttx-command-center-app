@@ -38,7 +38,7 @@ export default function Scenarios() {
         <div className="grow"><h1>Pustaka skenario</h1><p>Template bawaan, hasil generator, dan skenario buatan sendiri.</p></div>
         <button className="btn" onClick={() => fileRef.current.click()}><Icon name="upload" /> Impor JSON</button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={importFile} aria-label="Impor skenario" />
-        <Link className="btn" to="/generator"><Icon name="spark" /> Generator</Link>
+        <Link className="btn" to="/generator"><Icon name="filePlus" /> Generator skenario</Link>
         <button className="btn btn-primary" onClick={create}><Icon name="plus" /> Skenario manual</button>
       </div>
       <div className="row">

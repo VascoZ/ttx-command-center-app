@@ -1,7 +1,7 @@
 // Uji putus-sambung sungguhan (butuh Docker Compose di mesin yang sama): matikan container web (nginx) → kirim pesan langsung ke API → nyalakan lagi.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
-const BASE = 'http://localhost:8080';
+const BASE = process.env.BASE || 'http://localhost:8080';
 const CWD = process.env.PROJECT_DIR || require('path').join(__dirname, '..');
 
 (async () => {
@@ -31,7 +31,7 @@ const CWD = process.env.PROJECT_DIR || require('path').join(__dirname, '..');
     await page.locator('.chat').getByText(msg, { exact: true }).waitFor({ timeout: 20000 });
     ok = true;
   } catch {}
-  const connected = await page.getByText('Real-time aktif').count();
+  const connected = await page.getByText('Tersambung langsung').count();
   console.log(ok ? '  ✓ pesan yang terlewat muncul setelah tersambung lagi' : '  ✗ pesan yang terlewat TIDAK muncul setelah tersambung lagi', `(status real-time aktif: ${connected > 0})`);
   await browser.close();
   process.exit(ok ? 0 : 1);

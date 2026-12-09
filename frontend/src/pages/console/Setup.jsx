@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
-import { useAsync, useAction, useConfirm, Modal, Field, Icon, Empty } from '../../ui';
+import { useAsync, useAction, useConfirm, Modal, Field, Icon, Empty, DataState } from '../../ui';
 import { MEMBER_ROLE, fmtDateTime } from '../../format';
 import { useAuth } from '../../auth';
 import { useSocketEvent, useResync } from '../../socket';
@@ -110,7 +110,7 @@ function PublishCard({ ex }) {
     <div className="card card-pad row">
       <Icon name={published ? 'check' : 'eye'} />
       <div className="grow">
-        <div className="strong">{published ? 'Dipublikasikan — peserta dapat melamar' : 'Belum dipublikasikan'}</div>
+        <div className="strong">{published ? 'Dipublikasikan: peserta dapat melamar' : 'Belum dipublikasikan'}</div>
         <div className="small muted">
           {published
             ? `Sejak ${fmtDateTime(ex.published_at)}. Peserta melihat latihan ini di menu Tim saya.`
@@ -136,7 +136,8 @@ function PublishCard({ ex }) {
 
 function ApplicationsCard({ ex }) {
   const resync = useResync();
-  const { data, reload } = useAsync(() => api.get(`/exercises/${ex.id}/applications`), [ex.id, ex.members.length, resync]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/applications`), [ex.id, ex.members.length, resync]);
+  const { data, reload } = q;
   const [run, busy] = useAction();
   const [roleFor, setRoleFor] = useState({});
   const [rejecting, setRejecting] = useState(null);
@@ -167,8 +168,9 @@ function ApplicationsCard({ ex }) {
         <h2 className="grow">Lamaran peserta {pending.length > 0 && <span className="badge warn round">{pending.length} menunggu</span>}</h2>
         {pending.length > 1 && <button className="btn btn-sm btn-primary" disabled={busy} onClick={acceptAll}><Icon name="check" /> Terima semua</button>}
       </div>
+      <DataState q={q} label="Memuat lamaran…">
       {pending.length === 0 ? (
-        <Empty>{ex.published_at ? 'Tidak ada lamaran yang menunggu.' : 'Publikasikan latihan agar peserta dapat melamar.'}</Empty>
+        <Empty hint={ex.published_at ? 'Lamaran baru muncul di sini secara otomatis.' : undefined}>{ex.published_at ? 'Tidak ada lamaran yang menunggu.' : 'Publikasikan latihan agar peserta dapat melamar.'}</Empty>
       ) : (
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 680 }}>
@@ -180,13 +182,13 @@ function ApplicationsCard({ ex }) {
                     <div className="strong">{a.user_name}</div>
                     <div className="tiny muted">{a.user_email}{a.message ? ` · "${a.message}"` : ''}</div>
                   </td>
-                  <td><span className="row nowrap-row"><span className="dot" style={{ background: a.org_team_color }} />{a.org_team_name || '—'}</span></td>
+                  <td><span className="row nowrap-row"><span className="dot" style={{ background: a.org_team_color }} />{a.org_team_name || 'Tanpa tim'}</span></td>
                   <td>
                     <select className="select" aria-label={`Peran untuk ${a.user_name}`} value={(roleFor[a.id] !== undefined ? roleFor[a.id] : a.suggested_role_id) || ''} onChange={(e) => setRoleFor((m) => ({ ...m, [a.id]: e.target.value }))}>
-                      <option value="">— Tanpa peran —</option>
+                      <option value="">Tanpa peran</option>
                       {ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
-                    <div className="tiny muted">Peran di tim: {a.player_role_name || '—'}</div>
+                    <div className="tiny muted">Peran di tim: {a.player_role_name || 'belum dipilih'}</div>
                   </td>
                   <td className="right nowrap">
                     <button className="btn btn-sm btn-good" disabled={busy} onClick={() => accept(a)}><Icon name="check" /> Terima</button>
@@ -198,6 +200,7 @@ function ApplicationsCard({ ex }) {
           </table>
         </div>
       )}
+      </DataState>
       {done.length > 0 && (
         <details className="card-body">
           <summary className="small muted" style={{ cursor: 'pointer' }}>Riwayat lamaran ({done.length})</summary>
@@ -205,7 +208,7 @@ function ApplicationsCard({ ex }) {
             {done.map((a) => (
               <div key={a.id} className="row small">
                 <span className={`badge ${a.status === 'accepted' ? 'good' : 'bad'}`}>{a.status === 'accepted' ? 'Diterima' : 'Ditolak'}</span>
-                <span className="grow">{a.user_name} · {a.org_team_name || '—'}{a.review_note ? ` · "${a.review_note}"` : ''}</span>
+                <span className="grow">{a.user_name} · {a.org_team_name || 'Tanpa tim'}{a.review_note ? ` · "${a.review_note}"` : ''}</span>
                 <span className="tiny muted">{a.reviewer_name || ''}</span>
               </div>
             ))}
@@ -301,7 +304,7 @@ function RolesCard({ ex }) {
   return (
     <div className="card">
       <div className="card-head">
-        <h2 className="grow">Peran player</h2>
+        <h2 className="grow">Peran peserta</h2>
         <button className="btn btn-sm btn-primary" onClick={() => setEdit({ color: '#4C9AFF' })}><Icon name="plus" /> Peran kustom</button>
       </div>
       <div className="card-body col">
@@ -379,7 +382,7 @@ function MembersCard({ ex }) {
       {ex.members.length === 0 ? <Empty>Belum ada peserta.</Empty> : (
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 720 }}>
-            <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran player</th><th>Tim</th><th /></tr></thead>
+            <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran peserta</th><th>Tim</th><th /></tr></thead>
             <tbody>
               {ex.members.map((m) => (
                 <tr key={m.id}>
@@ -390,14 +393,14 @@ function MembersCard({ ex }) {
                     </select>
                   </td>
                   <td>
-                    <select className="select" value={m.exercise_role_id || ''} onChange={(e) => update(m, { exercise_role_id: e.target.value || null })} disabled={m.role !== 'player'} aria-label="Peran player">
-                      <option value="">—</option>
+                    <select className="select" value={m.exercise_role_id || ''} onChange={(e) => update(m, { exercise_role_id: e.target.value || null })} disabled={m.role !== 'player'} aria-label="Peran peserta">
+                      <option value="">Tanpa peran</option>
                       {ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
                   </td>
                   <td>
                     <select className="select" value={m.team_id || ''} onChange={(e) => update(m, { team_id: e.target.value || null })} aria-label="Tim">
-                      <option value="">—</option>
+                      <option value="">Tanpa tim</option>
                       {ex.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </td>
@@ -419,15 +422,15 @@ function MembersCard({ ex }) {
                 {Object.entries(MEMBER_ROLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </Field>
-            <Field label="Peran player">
+            <Field label="Peran peserta">
               <select className="select" value={def.exercise_role_id} onChange={(e) => setDef((d) => ({ ...d, exercise_role_id: e.target.value }))} disabled={def.role !== 'player'}>
-                <option value="">—</option>
+                <option value="">Tanpa peran</option>
                 {ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </Field>
             <Field label="Tim">
               <select className="select" value={def.team_id} onChange={(e) => setDef((d) => ({ ...d, team_id: e.target.value }))}>
-                <option value="">—</option>
+                <option value="">Tanpa tim</option>
                 {ex.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
@@ -491,7 +494,7 @@ export default function Setup({ ex }) {
         <div className="col tight mt">
           <span className="row"><Icon name={ex.published_at ? 'check' : 'alert'} /> {ex.published_at ? 'Latihan dipublikasikan' : 'Latihan belum dipublikasikan'}</span>
           <span className="row"><Icon name={players ? 'check' : 'alert'} /> {players} peserta (player) terdaftar</span>
-          <span className="row"><Icon name={players && ready === players ? 'check' : 'alert'} /> {ready}/{players} peserta menyatakan siap{players && ready < players ? ' — latihan baru bisa dimulai setelah semua siap' : ''}</span>
+          <span className="row"><Icon name={players && ready === players ? 'check' : 'alert'} /> {ready}/{players} peserta menyatakan siap{players && ready < players ? '. Latihan baru bisa dimulai setelah semua siap.' : ''}</span>
           <span className="row"><Icon name={ex.roles.length ? 'check' : 'alert'} /> {ex.roles.length} peran player · {ex.teams.length} tim · {ex.objectives.length} objective</span>
           <span className="row"><Icon name={missingReq.length ? 'alert' : 'check'} /> {missingReq.length ? `Peran wajib kosong: ${missingReq.join(', ')}` : 'Semua peran wajib terisi di setiap tim'}</span>
           <span className="row"><Icon name={ex.briefing ? 'check' : 'alert'} /> {ex.briefing ? 'Briefing peserta sudah diisi' : 'Briefing peserta belum diisi (opsional)'}</span>

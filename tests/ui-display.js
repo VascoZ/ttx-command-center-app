@@ -83,7 +83,8 @@ function watch(page, who) {
   const before = problems.length; // 404 dari tautan yang dicabut memang diharapkan
   await api(fac, 'DELETE', `/exercises/${ex.id}/display-key`);
   await tv.reload();
-  check(await tv.getByText(/tidak valid|dicabut/).isVisible({ timeout: 8000 }).catch(() => false), 'tautan yang dicabut menampilkan pesan jelas');
+  // isVisible() tidak menunggu; setelah reload layar sempat menampilkan "Memuat layar…" lebih dulu
+  check(await tv.getByText(/tidak valid|dicabut/).waitFor({ timeout: 8000 }).then(() => true).catch(() => false), 'tautan yang dicabut menampilkan pesan jelas');
   problems.splice(before);
 
   await browser.close();

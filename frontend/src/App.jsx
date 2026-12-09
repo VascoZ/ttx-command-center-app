@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth, ROLE_LABEL, canDesign } from './auth';
 import { Icon, Logo, Loading, useTheme } from './ui';
@@ -21,7 +21,7 @@ import OrgTeams from './pages/OrgTeams';
 import Notifier from './components/Notifier';
 import Display from './pages/Display';
 
-function Sidebar({ open, onClose }) {
+function Sidebar({ open, onClose, navRef }) {
   const { user, logout } = useAuth();
   const [theme, setTheme] = useTheme();
   const connected = useConnected();
@@ -33,27 +33,27 @@ function Sidebar({ open, onClose }) {
     </NavLink>
   );
   return (
-    <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigasi utama">
+    <nav id="sidebar" ref={navRef} className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigasi utama">
       <div className="brand">
-        <Logo /> TTX COMMAND CENTER
+        <Logo /> TTX Command Center
       </div>
-      {link('/', 'dashboard', 'Dashboard')}
+      {link('/', 'dashboard', 'Beranda')}
       {link('/exercises', 'play', 'Latihan')}
       {!admin && link('/my-team', 'key', 'Tim saya')}
       {design && (
         <>
           <div className="nav-label">Perancangan</div>
           {link('/scenarios', 'book', 'Pustaka skenario')}
-          {link('/generator', 'spark', 'Generator skenario')}
-          {link('/roles', 'shield', 'Peran player')}
+          {link('/generator', 'filePlus', 'Generator skenario')}
+          {link('/roles', 'shield', 'Peran peserta')}
         </>
       )}
       {admin && (
         <>
           <div className="nav-label">Administrasi</div>
-          {link('/teams', 'shield', 'Tim instansi')}
+          {link('/teams', 'building', 'Tim instansi')}
           {link('/users', 'users', 'Pengguna')}
-          {link('/audit', 'log', 'Audit log')}
+          {link('/audit', 'log', 'Log audit')}
           {link('/settings', 'settings', 'Pengaturan')}
         </>
       )}
@@ -68,10 +68,10 @@ function Sidebar({ open, onClose }) {
         <div className="row" style={{ padding: '0 6px' }}>
           <span className="tiny muted row" style={{ gap: 6 }}>
             <span className="dot" style={{ background: connected ? 'var(--good)' : 'var(--bad)', borderRadius: '50%' }} />
-            {connected ? 'Real-time aktif' : 'Terputus'}
+            {connected ? 'Tersambung langsung' : 'Terputus'}
           </span>
           <span className="grow" />
-          <button className="btn btn-ghost icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Ganti tema">
+          <button className="btn btn-ghost icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'} title={theme === 'dark' ? 'Tema terang' : 'Tema gelap'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
           <button className="btn btn-ghost icon-btn" onClick={logout} aria-label="Keluar">
@@ -96,7 +96,23 @@ export default function App() {
   const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
+  const navRef = useRef(null);
+  const menuBtnRef = useRef(null);
   useEffect(() => setOpen(false), [loc.pathname]);
+  // Sidebar ponsel: saat dibuka fokus pindah ke tautan pertama, Escape menutup, dan fokus kembali ke tombol menu.
+  useEffect(() => {
+    if (!open) return undefined;
+    const first = navRef.current && navRef.current.querySelector('a, button');
+    if (first) first.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        if (menuBtnRef.current) menuBtnRef.current.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   // Layar penonton via tautan berkunci: tanpa login, tanpa sidebar
   if (loc.pathname.startsWith('/display/')) {
@@ -120,11 +136,11 @@ export default function App() {
   return (
     <div className="app">
       <Notifier />
-      <Sidebar open={open} onClose={() => setOpen(false)} />
-      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <Sidebar open={open} onClose={() => setOpen(false)} navRef={navRef} />
+      {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <div className="main">
         <div className="topbar">
-          <button className="btn btn-ghost icon-btn" onClick={() => setOpen(true)} aria-label="Buka menu">
+          <button ref={menuBtnRef} className="btn btn-ghost icon-btn" onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open} aria-controls="sidebar">
             <Icon name="menu" size={20} />
           </button>
           <Logo size={18} />

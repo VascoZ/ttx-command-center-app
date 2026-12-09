@@ -10,7 +10,7 @@ const KIND_COLOR = {
   inject: 'var(--accent)',
   response: 'var(--good)',
   decision: 'var(--info)',
-  statement: '#f472b6',
+  statement: 'var(--pink)',
   escalation: 'var(--bad)',
   broadcast: 'var(--purple)',
   ready: 'var(--good)',
@@ -114,7 +114,7 @@ export default function Display({ publicKey }) {
   const root = useRef(null);
 
   useEffect(() => {
-    if (data) document.title = `Layar — ${data.exercise.title}`;
+    if (data) document.title = `Layar: ${data.exercise.title}`;
   }, [data]);
 
   if (!data) {
@@ -151,7 +151,7 @@ export default function Display({ publicKey }) {
             <div className="dsp-eyebrow">
               <span className={`dsp-status ${status}`}>{(STATUS[status] || {}).label || status}</span>
               {ex.category && <span>{CATEGORY[ex.category] || ex.category}</span>}
-              {error && <span className="dsp-offline">koneksi terputus — mencoba lagi</span>}
+              {error && <span className="dsp-offline">koneksi terputus, mencoba lagi</span>}
             </div>
             <h1>{ex.title}</h1>
           </div>
@@ -166,7 +166,7 @@ export default function Display({ publicKey }) {
           <Stat label="Inject" value={`${data.injects.sent}/${data.injects.total}`} />
           <Stat label="Peserta online" value={`${data.totals.online}/${data.totals.players}`} />
           {nextReal !== null && <Stat label="Inject berikutnya" value={fmtDuration(nextReal)} tone="var(--accent)" />}
-          <button className="btn btn-ghost icon-btn dsp-fs" onClick={fullscreen} aria-label="Layar penuh" title="Layar penuh"><Icon name="eye" /></button>
+          <button className="btn btn-ghost icon-btn dsp-fs" onClick={fullscreen} aria-label="Layar penuh" title="Layar penuh"><Icon name="expand" /></button>
         </div>
       </header>
       {durationSec > 0 && status !== 'draft' && <Bar value={Math.min(sim, durationSec)} max={durationSec} color="var(--accent)" />}
@@ -190,7 +190,7 @@ export default function Display({ publicKey }) {
         </div>
       )}
 
-      <main className="dsp-grid">
+      <main className={`dsp-grid ${data.teams.length <= 1 ? 'few-teams' : ''}`}>
         <section className="dsp-col dsp-teams">
           <h2>Instansi</h2>
           {data.teams.length === 0 ? <div className="dsp-empty">Belum ada instansi yang bergabung.</div> : (
@@ -232,6 +232,13 @@ export default function Display({ publicKey }) {
             </div>
           )}
           <h2 className="dsp-mt">Aktivitas terbaru</h2>
+          {data.activity.length > 0 && (
+            <div className="kind-legend" style={{ marginBottom: 10, fontSize: '0.72em' }} aria-label="Keterangan warna">
+              {[['inject', 'Inject'], ['response', 'Respons'], ['decision', 'Keputusan'], ['statement', 'Pernyataan'], ['escalation', 'Eskalasi'], ['broadcast', 'Pengumuman']].map(([k, l]) => (
+                <span key={k}><span className="dsp-dot" style={{ background: KIND_COLOR[k] }} aria-hidden="true" />{l}</span>
+              ))}
+            </div>
+          )}
           {data.activity.length === 0 ? <div className="dsp-empty">Belum ada aktivitas.</div> : (
             <ol className="dsp-list dsp-activity">
               {data.activity.map((a, idx) => (

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { resolveRoleCode } = require('./presets');
+const { cleanAttachments } = require('./util');
 
 const TEAM_COLORS = ['#E5534B', '#4C9AFF', '#F2A33A', '#3FB27F', '#A78BFA', '#2DD4BF', '#F472B6', '#FB923C'];
 
@@ -121,7 +122,7 @@ async function saveScenario(c, data, userId, source = 'manual') {
         inj.content || '',
         inj.question || '',
         JSON.stringify(inj.options || []),
-        JSON.stringify(inj.attachments || []),
+        JSON.stringify(cleanAttachments(inj.attachments)),
         inj.requires_response !== false,
         inj.priority || 'normal',
         i++,

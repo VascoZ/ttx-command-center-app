@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { one, many, query, tx } = require('../db');
 const { canDesign, audit } = require('../auth');
-const { ah, id, optId, str, oneOf, bool, notFound, bad } = require('../util');
+const { ah, id, optId, str, oneOf, bool, notFound, bad, cleanAttachments } = require('../util');
 const { saveScenario } = require('../services');
 const { generate, options } = require('../generator');
 
@@ -48,7 +48,7 @@ function injectFields(b) {
     content: str(b.content, { max: 20000 }) || '',
     question: str(b.question, { max: 2000 }) || '',
     options: JSON.stringify(Array.isArray(b.options) ? b.options.map(String).filter((s) => s.trim()).slice(0, 8) : []),
-    attachments: JSON.stringify(Array.isArray(b.attachments) ? b.attachments.slice(0, 10) : []),
+    attachments: JSON.stringify(cleanAttachments(b.attachments)),
     requires_response: b.requires_response === undefined ? true : bool(b.requires_response),
     priority: oneOf(b.priority, PRIORITIES, 'normal'),
   };

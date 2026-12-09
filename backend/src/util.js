@@ -45,4 +45,16 @@ function bad(msg) {
   throw new HttpError(400, msg);
 }
 
-module.exports = { ah, id, optId, str, oneOf, bool, forbid, notFound, bad, HttpError };
+/**
+ * Lampiran inject hanya boleh menunjuk ke file unggahan internal atau alamat http(s).
+ * Mencegah URL seperti "javascript:" (mis. dari skenario impor) dijalankan di browser peserta.
+ */
+function cleanAttachments(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((a) => a && typeof a.url === 'string' && (/^\/api\/uploads\/[a-f0-9]{32}\.[a-z0-9]{2,5}$/.test(a.url) || /^https?:\/\//i.test(a.url)))
+    .slice(0, 10)
+    .map((a) => ({ name: String(a.name || 'Lampiran').slice(0, 200), url: a.url, mime: String(a.mime || '').slice(0, 100), size: Number(a.size) || null }));
+}
+
+module.exports = { ah, id, optId, str, oneOf, bool, forbid, notFound, bad, HttpError, cleanAttachments };

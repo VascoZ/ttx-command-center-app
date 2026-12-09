@@ -121,7 +121,11 @@ export default function Chat({ ex, me, compact }) {
             </button>
           </div>
         )}
-        {msgs.length === 0 && <Empty>{staffNoTeam ? 'Belum ada tim di latihan ini. Tim muncul setelah lamaran peserta diterima.' : 'Belum ada pesan.'}</Empty>}
+        {msgs.length === 0 && (
+          <Empty hint={staffNoTeam ? undefined : channel === 'team' ? 'Pesan di sini hanya terlihat oleh anggota tim Anda dan fasilitator.' : 'Pesan di kanal Umum terlihat oleh semua peserta latihan.'}>
+            {staffNoTeam ? 'Belum ada tim di latihan ini. Tim muncul setelah lamaran peserta diterima.' : 'Belum ada pesan.'}
+          </Empty>
+        )}
         {msgs.map((m) => (
           <div key={m.id} className={`chat-msg ${m.kind === 'broadcast' ? 'broadcast' : ''}`}>
             <div>

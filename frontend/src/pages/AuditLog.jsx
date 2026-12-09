@@ -10,7 +10,7 @@ export default function AuditLog() {
   const { data, error, loading } = useAsync(() => api.get(`/audit?limit=100&offset=${offset}${term ? `&q=${encodeURIComponent(term)}` : ''}`), [offset, term]);
   return (
     <div className="page">
-      <div className="page-head"><div className="grow"><h1>Audit log</h1><p>Jejak semua aksi penting di aplikasi.</p></div></div>
+      <div className="page-head"><div className="grow"><h1>Log audit</h1><p>Jejak semua aksi penting di aplikasi.</p></div></div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); setOffset(0); setTerm(q); }}>
         <input className="input" style={{ maxWidth: 320 }} placeholder="Filter aksi, entitas, atau nama…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filter audit" />
         <button className="btn">Filter</button>

@@ -90,13 +90,13 @@ export function InjectEditor({ ex, inject, onClose, onSaved, simNow = 0 }) {
       <div className="grid g2">
         <Field label="Target peran" hint="Kosongkan agar tidak dibatasi peran.">
           <select className="select" value={f.exercise_role_id} onChange={set('exercise_role_id')}>
-            <option value="">— Semua peran —</option>
+            <option value="">Semua peran</option>
             {ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </Field>
         <Field label="Target tim" hint="Bila diisi bersama peran, hanya peserta yang cocok keduanya.">
           <select className="select" value={f.team_id} onChange={set('team_id')}>
-            <option value="">— Semua tim —</option>
+            <option value="">Semua tim</option>
             {ex.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
@@ -105,7 +105,7 @@ export function InjectEditor({ ex, inject, onClose, onSaved, simNow = 0 }) {
       <Field label="Isi inject"><textarea className="textarea" style={{ minHeight: 120 }} value={f.content || ''} onChange={set('content')} /></Field>
       <div className="grid g2">
         <Field label="Pertanyaan untuk peserta"><textarea className="textarea" value={f.question || ''} onChange={set('question')} /></Field>
-        <Field label="Opsi keputusan (satu per baris, opsional)"><textarea className="textarea" value={optText} onChange={(e) => setOptText(e.target.value)} /></Field>
+        <Field label="Opsi jawaban (satu per baris, opsional)"><textarea className="textarea" value={optText} onChange={(e) => setOptText(e.target.value)} /></Field>
       </div>
       <div className="row between">
         <label className="check"><input type="checkbox" checked={!!f.requires_response} onChange={set('requires_response')} /> Wajib dijawab</label>
@@ -124,7 +124,7 @@ export function InjectDetail({ ex, inject, onClose }) {
       {inject.question && <div className="alert info"><strong>Pertanyaan:</strong> {inject.question}</div>}
       {inject.options && inject.options.length > 0 && <div className="row">{inject.options.map((o) => <span key={o} className="chip">{o}</span>)}</div>}
       <h3>Respons ({(inject.responses || []).length})</h3>
-      {(inject.responses || []).length === 0 ? <Empty>Belum ada respons.</Empty> : (
+      {(inject.responses || []).length === 0 ? <Empty>Belum ada respons peserta untuk inject ini.</Empty> : (
         <div className="col">
           {inject.responses.map((r) => (
             <div key={r.id} className="card card-pad col tight">
@@ -182,7 +182,7 @@ export function InjectTable({ ex, injects, setInjects, simNow, readOnly }) {
           <button className="btn btn-sm btn-primary" onClick={() => setEdit({})}><Icon name="plus" /> {live ? 'Inject ad-hoc' : 'Tambah inject'}</button>
         )}
       </div>
-      {injects.length === 0 ? <Empty>Belum ada inject.</Empty> : (
+      {injects.length === 0 ? <Empty hint="Tambahkan inject melalui tombol di atas, atau buat latihan dari skenario yang sudah berisi inject.">Belum ada inject.</Empty> : (
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 760 }}>
             <thead><tr><th>Waktu</th><th>Inject</th><th>Target</th><th>Status</th><th className="right">Aksi</th></tr></thead>

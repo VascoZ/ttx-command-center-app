@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, download } from '../api';
-import { useAsync, useAction, useConfirm, Loading, ErrorBox, Empty, Icon, Field, Modal, RoleTag } from '../ui';
+import { useAsync, useAction, useConfirm, Loading, ErrorBox, Empty, Icon, Field, Modal, RoleTag, DataState, KindLegend } from '../ui';
 import { fmtDateTime, fmtDate, fmtSim, eventText, eventKind, DECISION_STATUS, STATEMENT_CHANNEL, OBS_CAT, ACTION_STATUS } from '../format';
 
 function Kpi({ label, value, unit }) {
   return (
     <div className="kpi">
       <div className="label">{label}</div>
-      <div className="value">{value ?? '–'} {unit && value !== null && value !== undefined && <small>{unit}</small>}</div>
+      <div className="value">{value ?? <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>Belum ada data</span>} {unit && value !== null && value !== undefined && <small>{unit}</small>}</div>
     </div>
   );
 }
@@ -42,7 +42,7 @@ function Narrative({ exId, narrative, canEdit, onChange }) {
         <h2 className="grow">Ringkasan eksekutif</h2>
         {canEdit && !editing && (
           <div className="row no-print">
-            <button className="btn btn-sm" disabled={busy} onClick={gen}><Icon name="spark" /> {narrative ? 'Susun ulang' : 'Susun otomatis'}</button>
+            <button className="btn btn-sm" disabled={busy} onClick={gen}><Icon name="fileText" /> {narrative ? 'Susun ulang' : 'Susun otomatis'}</button>
             {narrative && <button className="btn btn-sm btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" /> Edit</button>}
           </div>
         )}
@@ -132,8 +132,8 @@ function Actions({ exId, initial, canEdit }) {
 }
 
 function Replay({ exId, open, onClose }) {
-  const { data } = useAsync(() => api.get(`/exercises/${exId}/timeline`), [exId]);
-  const events = data || [];
+  const q = useAsync(() => api.get(`/exercises/${exId}/timeline`), [exId]);
+  const events = q.data || [];
   const max = events.length ? Math.max(...events.map((e) => Number(e.sim_time_sec))) : 0;
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -160,15 +160,20 @@ function Replay({ exId, open, onClose }) {
         <span className="small muted">{visible.length}/{events.length} peristiwa</span>
       </div>
       <input type="range" min="0" max={Math.ceil(max)} value={t} onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }} aria-label="Posisi replay" style={{ width: '100%', accentColor: 'var(--accent)' }} />
+      <KindLegend />
       <div style={{ maxHeight: 420, overflowY: 'auto' }}>
-        <div className="tl">
-          {events.map((e) => (
-            <div key={e.id} className={`tl-item k-${eventKind(e.type)} ${Number(e.sim_time_sec) <= t ? '' : 'dim'}`}>
-              <div className="small mono muted">{fmtSim(e.sim_time_sec)}</div>
-              <div>{eventText(e)}</div>
+        <DataState q={q} label="Memuat timeline…">
+          {events.length === 0 ? <Empty>Belum ada peristiwa yang tercatat di latihan ini.</Empty> : (
+            <div className="tl">
+              {events.map((e) => (
+                <div key={e.id} className={`tl-item k-${eventKind(e.type)} ${Number(e.sim_time_sec) <= t ? '' : 'dim'}`}>
+                  <div className="small mono muted">{fmtSim(e.sim_time_sec)}</div>
+                  <div>{eventText(e)}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </DataState>
       </div>
     </Modal>
   );
@@ -176,7 +181,7 @@ function Replay({ exId, open, onClose }) {
 
 export default function Report() {
   const { id } = useParams();
-  const { data: rep, error, loading, setData } = useAsync(() => api.get(`/exercises/${id}/report`), [id]);
+  const { data: rep, error, loading, setData, reload } = useAsync(() => api.get(`/exercises/${id}/report`), [id]);
   const detail = useAsync(() => api.get(`/exercises/${id}`), [id]);
   const [replay, setReplay] = useState(false);
   const [run] = useAction();
@@ -185,7 +190,7 @@ export default function Report() {
   const objectivesAvg = useMemo(() => (rep ? rep.objectives.filter((o) => o.avg_score !== null) : []), [rep]);
 
   if (loading && !rep) return <Loading />;
-  if (error) return <div className="page"><ErrorBox error={error} /><Link to={`/exercises/${id}`}>Kembali ke latihan</Link></div>;
+  if (error && !rep) return <div className="page"><ErrorBox error={error} onRetry={reload} /><Link to={`/exercises/${id}`}>Kembali ke latihan</Link></div>;
   const ex = rep.exercise;
 
   return (
@@ -264,7 +269,7 @@ export default function Report() {
                   <div className="row"><span className="grow">{o.title}</span><strong>{o.avg_score ?? '–'}</strong></div>
                   <div className="bar mt-s"><span style={{ width: `${((o.avg_score || 0) / 5) * 100}%`, background: scoreColor(o.avg_score) }} /></div>
                   {o.by_team.length > 0 && <div className="tiny muted mt-s">{o.by_team.map((t) => `${t.team}: ${t.avg}`).join(' · ')}</div>}
-                  {o.comments.length > 0 && <div className="small mt-s">{o.comments.map((c, i) => <div key={i} className="muted">“{c.comment}” — {c.by}{c.team ? ` (${c.team})` : ''}</div>)}</div>}
+                  {o.comments.length > 0 && <div className="small mt-s">{o.comments.map((c, i) => <div key={i} className="muted">"{c.comment}" ({c.by}{c.team ? `, ${c.team}` : ''})</div>)}</div>}
                 </div>
               ))}
               {objectivesAvg.length === 0 && rep.objectives.length > 0 && <span className="muted small">Evaluator belum memberi skor.</span>}
@@ -358,7 +363,7 @@ export default function Report() {
         <div className="card">
           <div className="card-head"><h2>Pernyataan publik & eskalasi</h2></div>
           <div className="card-scroll">
-            {rep.statements.length + rep.escalations.length === 0 ? <Empty>Tidak ada.</Empty> : (
+            {rep.statements.length + rep.escalations.length === 0 ? <Empty>Tidak ada pernyataan publik maupun eskalasi selama latihan ini.</Empty> : (
               <div className="feed">
                 {rep.statements.map((st) => (
                   <div className="feed-item" key={`s${st.id}`}>

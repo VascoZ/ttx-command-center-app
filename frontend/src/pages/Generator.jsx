@@ -79,15 +79,15 @@ export default function Generator() {
           {p.engine !== 'builtin' && (
             <Field label="Catatan tambahan untuk AI (opsional)"><textarea className="textarea" value={p.notes} onChange={set('notes')} placeholder="mis. libatkan isu pemilu daerah, fokus pada layanan Dukcapil" /></Field>
           )}
-          <button className="btn btn-primary btn-lg" disabled={busy}><Icon name="spark" /> {busy ? 'Membuat skenario…' : 'Generate skenario'}</button>
+          <button className="btn btn-primary btn-lg" disabled={busy}><Icon name="filePlus" /> {busy ? 'Menyusun skenario…' : 'Susun skenario'}</button>
         </form>
 
         <section className="card main-col" style={{ flex: '2 1 520px', gap: 0 }}>
-          {!out ? <Empty>Hasil generate akan tampil di sini.</Empty> : (
+          {!out ? <Empty hint="Pilih jenis ancaman, sektor, dan tingkat kesulitan, lalu tekan Susun skenario.">Pratinjau skenario akan tampil di sini.</Empty> : (
             <>
               <div className="card-head">
                 <h2 className="grow">{out.title}</h2>
-                <button className="btn btn-sm" disabled={busy} onClick={generate}><Icon name="undo" /> Generate ulang</button>
+                <button className="btn btn-sm" disabled={busy} onClick={generate}><Icon name="undo" /> Susun ulang</button>
                 <button className="btn btn-sm" disabled={busy} onClick={() => save(false)}>Simpan ke pustaka</button>
                 <button className="btn btn-sm btn-good" disabled={busy} onClick={() => save(true)}>Simpan & buat latihan</button>
               </div>
@@ -105,7 +105,7 @@ export default function Generator() {
                 <Field label="Narasi"><textarea className="textarea" style={{ minHeight: 120 }} value={out.narrative} onChange={(e) => setOut({ ...out, narrative: e.target.value })} /></Field>
                 <div>
                   <div className="field-label">Objective</div>
-                  <ol style={{ margin: '6px 0 0', paddingLeft: 20 }}>{out.objectives.map((o, i) => <li key={i}><strong>{o.title}</strong> <span className="muted small">— {o.description}</span></li>)}</ol>
+                  <ol style={{ margin: '6px 0 0', paddingLeft: 20 }}>{out.objectives.map((o, i) => <li key={i}><strong>{o.title}</strong> <span className="muted small">: {o.description}</span></li>)}</ol>
                 </div>
                 <div className="field-label">Timeline inject</div>
                 <div className="table-wrap">

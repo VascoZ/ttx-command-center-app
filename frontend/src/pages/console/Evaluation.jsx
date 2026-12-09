@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../api';
 import { useSocketEvent } from '../../socket';
-import { useAsync, useAction, Field, Empty, Icon } from '../../ui';
+import { useAsync, useAction, Field, Empty, Icon, DataState } from '../../ui';
 import { OBS_CAT, fmtSim } from '../../format';
 
 function ObservationPanel({ ex, injects }) {
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/observations`), [ex.id]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/observations`), [ex.id]);
+  const { data, setData } = q;
   const [f, setF] = useState({ category: 'netral', body: '', team_id: '', exercise_role_id: '', inject_id: '', objective_id: '' });
   const [filter, setFilter] = useState('all');
   const [run, busy] = useAction();
@@ -34,10 +35,10 @@ function ObservationPanel({ ex, injects }) {
           </div>
           <Field label="Catatan"><textarea className="textarea" required value={f.body} onChange={set('body')} placeholder="mis. Eskalasi ke Sekda membutuhkan 22 menit karena kontak tidak tersedia" /></Field>
           <div className="grid g4">
-            <Field label="Tim"><select className="select" value={f.team_id} onChange={set('team_id')}><option value="">—</option>{ex.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
-            <Field label="Peran"><select className="select" value={f.exercise_role_id} onChange={set('exercise_role_id')}><option value="">—</option>{ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
-            <Field label="Inject"><select className="select" value={f.inject_id} onChange={set('inject_id')}><option value="">—</option>{injects.filter((i) => i.status === 'sent').map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></Field>
-            <Field label="Objective"><select className="select" value={f.objective_id} onChange={set('objective_id')}><option value="">—</option>{ex.objectives.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}</select></Field>
+            <Field label="Tim"><select className="select" value={f.team_id} onChange={set('team_id')}><option value="">Tidak spesifik</option>{ex.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
+            <Field label="Peran"><select className="select" value={f.exercise_role_id} onChange={set('exercise_role_id')}><option value="">Tidak spesifik</option>{ex.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
+            <Field label="Inject"><select className="select" value={f.inject_id} onChange={set('inject_id')}><option value="">Tidak spesifik</option>{injects.filter((i) => i.status === 'sent').map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></Field>
+            <Field label="Objective"><select className="select" value={f.objective_id} onChange={set('objective_id')}><option value="">Tidak spesifik</option>{ex.objectives.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}</select></Field>
           </div>
           <div><button className="btn btn-primary" disabled={busy || !f.body.trim()}>Simpan catatan</button></div>
         </form>
@@ -48,7 +49,12 @@ function ObservationPanel({ ex, injects }) {
         ))}
       </div>
       <div className="card-scroll">
-        {list.length === 0 ? <Empty>Belum ada catatan.</Empty> : (
+        <DataState q={q} label="Memuat catatan observasi…">
+        {list.length === 0 ? (
+          (data || []).length > 0
+            ? <Empty hint="Pilih Semua untuk melihat seluruh catatan.">Tidak ada catatan pada kategori ini.</Empty>
+            : <Empty hint={canWrite ? 'Tulis catatan pertama di formulir di atas.' : 'Catatan evaluator dan fasilitator akan tampil di sini.'}>Belum ada catatan observasi.</Empty>
+        ) : (
           <div className="feed">
             {list.map((o) => (
               <div className="feed-item" key={o.id}>
@@ -70,13 +76,15 @@ function ObservationPanel({ ex, injects }) {
             ))}
           </div>
         )}
+        </DataState>
       </div>
     </div>
   );
 }
 
 function ScoreMatrix({ ex }) {
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/scores`), [ex.id]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/scores`), [ex.id]);
+  const { data, setData } = q;
   const [run] = useAction();
   const canWrite = ex.me.is_facilitator || ex.me.is_evaluator;
   useSocketEvent('score:updated', (s) => s.exercise_id === ex.id && setData((l) => [...(l || []).filter((x) => x.id !== s.id), s]));
@@ -102,7 +110,8 @@ function ScoreMatrix({ ex }) {
   return (
     <div className="card">
       <div className="card-head"><h2 className="grow">Penilaian objective (1–5)</h2><span className="small muted">Skor Anda · rata-rata semua evaluator di bawahnya</span></div>
-      {ex.objectives.length === 0 ? <Empty>Latihan ini belum memiliki objective.</Empty> : (
+      <DataState q={q} label="Memuat skor…">
+      {ex.objectives.length === 0 ? <Empty hint="Tambahkan objective di tab Persiapan agar evaluator dapat memberi skor.">Latihan ini belum memiliki objective.</Empty> : (
         <div className="table-wrap">
           <table className="table" style={{ minWidth: 640 }}>
             <thead><tr><th>Objective</th>{cols.map((c) => <th key={c.id || 0}>{c.name}</th>)}</tr></thead>
@@ -118,7 +127,7 @@ function ScoreMatrix({ ex }) {
                         {canWrite ? (
                           <div className="col tight">
                             <select className="select" aria-label={`Skor ${o.title} ${c.name}`} value={m ? m.score : ''} onChange={(e) => setScore(o.id, c.id, e.target.value)}>
-                              <option value="">–</option>
+                              <option value="">Pilih skor</option>
                               {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                             </select>
                             {m && <input className="input small" placeholder="Komentar" defaultValue={m.comment || ''} onBlur={(e) => setComment(o.id, c.id, e.target.value)} aria-label="Komentar skor" />}
@@ -134,19 +143,22 @@ function ScoreMatrix({ ex }) {
           </table>
         </div>
       )}
+      </DataState>
     </div>
   );
 }
 
 function FeedbackPanel({ ex }) {
-  const { data, setData } = useAsync(() => api.get(`/exercises/${ex.id}/feedback`), [ex.id]);
+  const q = useAsync(() => api.get(`/exercises/${ex.id}/feedback`), [ex.id]);
+  const { data, setData } = q;
   useSocketEvent('feedback:new', (f) => f.exercise_id === ex.id && setData((l) => [f, ...(l || []).filter((x) => x.id !== f.id)]));
   const list = data || [];
   const avg = list.length ? (list.reduce((a, b) => a + b.rating, 0) / list.length).toFixed(1) : null;
   return (
     <div className="card">
       <div className="card-head"><h2 className="grow">Umpan balik peserta</h2>{avg && <span className="badge warn">rata-rata {avg}/5</span>}</div>
-      {list.length === 0 ? <Empty>Peserta dapat mengisi survei setelah latihan berakhir.</Empty> : (
+      <DataState q={q} label="Memuat umpan balik…">
+      {list.length === 0 ? <Empty hint="Survei terbuka untuk peserta setelah latihan diakhiri.">Belum ada umpan balik peserta.</Empty> : (
         <div className="feed">
           {list.map((f) => (
             <div className="feed-item" key={f.id}>
@@ -158,6 +170,7 @@ function FeedbackPanel({ ex }) {
           ))}
         </div>
       )}
+      </DataState>
     </div>
   );
 }

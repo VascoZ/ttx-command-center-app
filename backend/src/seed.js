@@ -59,7 +59,7 @@ async function seedPresets() {
 
 // Naikkan setiap kali isi pustaka skenario berubah: template bawaan diperbarui otomatis saat start.
 // Latihan yang sudah dibuat dari template tidak terpengaruh (isinya sudah disalin ke latihan).
-const TEMPLATE_VERSION = 2;
+const TEMPLATE_VERSION = 3;
 
 async function seedTemplates() {
   const n = await one(`SELECT COUNT(*)::int AS n FROM scenarios WHERE source='template'`);
@@ -115,7 +115,7 @@ async function seedDemo() {
     if (!scenario) return;
     const ex = await createExercise(
       c,
-      { scenario_id: scenario.id, title: 'DEMO — Simulasi Ransomware Pemkab Sukamaju', speed: 2 },
+      { scenario_id: scenario.id, title: 'DEMO: Simulasi Ransomware Pemkab Sukamaju', speed: 2 },
       ids['fasilitator@ttx.local']
     );
     // Tim instansi (lintas latihan). Pemkot Mekarsari sengaja kosong untuk mencoba alur token → lamaran → siap.
@@ -127,7 +127,7 @@ async function seedDemo() {
     // Latihan demo sudah dipublikasikan; peserta Pemkab sudah diterima dan siap agar alur demo bisa langsung dimulai.
     await c.query('UPDATE exercises SET published_at=now(), briefing=$2 WHERE id=$1', [
       ex.id,
-      'Latihan berlangsung sekitar 3 jam waktu simulasi. Jawab setiap inject sesuai kewenangan peran Anda, ajukan keputusan penting ke pimpinan, dan gunakan chat tim untuk koordinasi. Tidak ada jawaban benar/salah — fokus pada proses dan koordinasi.',
+      'Latihan berlangsung sekitar 3 jam waktu simulasi. Jawab setiap inject sesuai kewenangan peran Anda, ajukan keputusan penting ke pimpinan, dan gunakan chat tim untuk koordinasi. Tidak ada jawaban benar atau salah. Fokus latihan ini adalah proses dan koordinasi.',
     ]);
     // Pimpinan wajib ada di setiap tim yang ikut
     await c.query(`UPDATE exercise_roles SET required=TRUE WHERE exercise_id=$1 AND code='leader'`, [ex.id]);
