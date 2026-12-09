@@ -66,7 +66,7 @@ export default function Dashboard() {
   if (loading && !data) return <Loading />;
   const design = canDesign(user);
   const kpis = data && (
-    <div className="grid g4">
+    <div className="grid g4 kpis">
       <div className="kpi"><div className="label">Latihan berjalan</div><div className="value" style={{ color: 'var(--good-text)' }}>{data.counts.running + data.counts.paused}</div></div>
       <div className="kpi"><div className="label">Draft / terjadwal</div><div className="value">{data.counts.draft}</div></div>
       <div className="kpi"><div className="label">Latihan selesai</div><div className="value">{data.counts.ended}</div></div>
@@ -99,19 +99,18 @@ export default function Dashboard() {
                 {data.active.length === 0 ? (
                   <Empty hint={design ? 'Mulai latihan dari menu Latihan setelah peserta menyatakan siap.' : 'Latihan yang dimulai fasilitator akan muncul di sini.'}>Tidak ada latihan yang sedang berjalan.</Empty>
                 ) : (
-                  <div className="table-wrap">
-                    <table className="table">
-                      <tbody>
-                        {data.active.map((e) => (
-                          <tr key={e.id}>
-                            <td><Link to={`/exercises/${e.id}`} className="strong">{e.title}</Link><div className="small muted">{e.players} peserta · peran Anda: {MEMBER_ROLE[e.my_role] || 'Admin'}</div></td>
-                            <td><StatusPill status={e.status} /></td>
-                            <td className="right"><LiveClock e={e} /></td>
-                            <td className="right"><Link className="btn btn-primary btn-sm" to={`/exercises/${e.id}`}>Masuk</Link></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div>
+                    {data.active.map((e) => (
+                      <div className="list-row" key={e.id}>
+                        <div className="grow">
+                          <Link to={`/exercises/${e.id}`} className="strong">{e.title}</Link>
+                          <div className="small muted">{e.players} peserta · peran Anda: {MEMBER_ROLE[e.my_role] || 'Admin'}</div>
+                        </div>
+                        <StatusPill status={e.status} />
+                        <LiveClock e={e} />
+                        <Link className="btn btn-primary btn-sm" to={`/exercises/${e.id}`}>Masuk</Link>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

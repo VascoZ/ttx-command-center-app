@@ -59,24 +59,23 @@ function Sidebar({ open, onClose, navRef }) {
         </>
       )}
       <div className="sidebar-foot">
-        <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={onClose}>
-          <Icon name="user" />
-          <span className="grow">
-            <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-            <span className="tiny muted">{ROLE_LABEL[user.role]}</span>
-          </span>
-        </NavLink>
-        <div className="row" style={{ padding: '0 6px' }}>
-          <span className="tiny muted row" style={{ gap: 6 }}>
-            <span className="dot" style={{ background: connected ? 'var(--good)' : 'var(--bad)', borderRadius: '50%' }} />
-            {connected ? 'Tersambung langsung' : 'Terputus'}
-          </span>
-          <span className="grow" />
+        <div className="sidebar-user">
+          <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={onClose} title="Profil">
+            <Icon name="user" />
+            <span className="grow">
+              <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
+              <span className="tiny muted">{ROLE_LABEL[user.role]}</span>
+            </span>
+          </NavLink>
+          <button className="btn btn-ghost icon-btn" onClick={logout} aria-label="Keluar" title="Keluar">
+            <Icon name="logout" />
+          </button>
+        </div>
+        <div className="sidebar-status">
+          <span className="dot" style={{ background: connected ? 'var(--good)' : 'var(--bad)', borderRadius: '50%' }} aria-hidden="true" />
+          <span className="tiny muted grow">{connected ? 'Tersambung langsung' : 'Terputus'}</span>
           <button className="btn btn-ghost icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap'} title={theme === 'dark' ? 'Tema terang' : 'Tema gelap'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
-          <button className="btn btn-ghost icon-btn" onClick={logout} aria-label="Keluar">
-            <Icon name="logout" />
           </button>
         </div>
       </div>

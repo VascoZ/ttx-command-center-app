@@ -135,7 +135,7 @@ export default function Console({ ex, simNow, online }) {
           {ex.state.status === 'draft' && (
             <div className="alert warn">Latihan belum dimulai. {fac ? 'Periksa tab Persiapan, lalu tekan "Mulai latihan".' : 'Menunggu fasilitator memulai latihan.'}</div>
           )}
-          <div className="grid g4">
+          <div className="grid g4 kpis">
             <div className="kpi"><div className="label">Inject terkirim</div><div className="value">{kpi.sent} <small>/ {kpi.total}</small></div></div>
             <div className="kpi"><div className="label">Menunggu respons</div><div className="value" style={{ color: kpi.waiting ? 'var(--accent)' : undefined }}>{kpi.waiting}</div></div>
             <div className="kpi"><div className="label">Rata-rata waktu respons</div><div className="value">{kpi.avg === null ? '–' : kpi.avg.toFixed(1)} <small>menit</small></div></div>
@@ -195,7 +195,7 @@ export default function Console({ ex, simNow, online }) {
         <div className="card">
           <div className="card-head"><h2>Peserta</h2></div>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" style={{ minWidth: 640 }}>
               <thead><tr><th>Nama</th><th>Peran latihan</th><th>Peran peserta</th><th>Tim</th><th>Status</th></tr></thead>
               <tbody>
                 {ex.members.map((m) => {

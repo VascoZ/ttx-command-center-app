@@ -204,10 +204,10 @@ export function InjectTable({ ex, injects, setInjects, simNow, readOnly }) {
                         {i.adhoc && ' · ad-hoc'}
                       </div>
                     </td>
-                    <td className="small">{role ? <RoleTag name={role.name} color={role.color} /> : team ? team.name : 'Semua peserta'}{role && team ? <div className="muted">{team.name}</div> : null}</td>
+                    <td className="small" style={{ minWidth: 130 }}>{role ? <RoleTag name={role.name} color={role.color} /> : team ? team.name : 'Semua peserta'}{role && team ? <div className="muted">{team.name}</div> : null}</td>
                     <td>{statusBadge(i)}</td>
-                    <td className="right nowrap">
-                      <button className="btn btn-sm btn-ghost" onClick={() => setDetail(i)} aria-label="Lihat"><Icon name="eye" /></button>
+                    <td className="actions">
+                      <button className="btn btn-sm btn-ghost" onClick={() => setDetail(i)} aria-label="Lihat" title="Lihat isi dan respons"><Icon name="eye" /></button>
                       {fac && i.status === 'scheduled' && live && (
                         <button className="btn btn-sm btn-outline-accent" onClick={() => run(() => api.post(`/exercise-injects/${i.id}/send`), 'Inject terkirim').then((r) => r && upd(r))}>Kirim</button>
                       )}

@@ -84,10 +84,8 @@ function ResponseForm({ ex, inj, onSaved }) {
             <button className="btn btn-primary" disabled={busy || (!content.trim() && !choice)}><Icon name="send" /> {inj.my_response ? 'Perbarui respons' : 'Kirim respons'}</button>
             <button type="button" className="btn" onClick={openDecision}>Ajukan keputusan</button>
           </div>
-          <div className="small muted">
-            Respons berisi jawaban tim atas inject dan dinilai oleh evaluator. Langkah resmi organisasi, misalnya mematikan server atau
-            menerbitkan pengumuman, juga dicatat sebagai keputusan agar tercantum dalam Log keputusan. Centang kotak di atas, dan form
-            keputusan terbuka terisi isi respons setelah respons terkirim.
+          <div className="tiny muted">
+            Respons dinilai evaluator. Langkah resmi, misalnya mematikan server atau menerbitkan pengumuman, juga perlu dicatat sebagai keputusan.
           </div>
         </>
       ) : (

@@ -154,10 +154,12 @@ function TeamCard({ me }) {
       <div className="card-head">
         <span className="dot" style={{ background: me.team.color }} />
         <div className="grow"><h2>{me.team.name}</h2><div className="small muted">Tim instansi Anda{me.is_coordinator ? ' · Anda koordinator tim' : ''}</div></div>
-        {role ? <RoleTag name={`Peran: ${role.name}`} color={role.color} /> : <span className="badge warn">Belum ada peran</span>}
       </div>
       <div className="card-body col">
-        {role && role.description && <div className="small" style={{ color: 'var(--text-2)' }}>{role.description}</div>}
+        <div className="col tight">
+          {role ? <span><RoleTag name={`Peran Anda: ${role.name}`} color={role.color} /></span> : <span className="badge warn">Belum ada peran</span>}
+          {role && role.description && <div className="small" style={{ color: 'var(--text-2)' }}>{role.description}</div>}
+        </div>
         {me.roles.length > 0 && (
           <div className="small">
             <span className="muted">Peran tim terisi {filled}/{me.roles.length}: </span>
@@ -166,13 +168,17 @@ function TeamCard({ me }) {
         )}
         <div>
           <div className="field-label">Anggota ({me.members.length})</div>
-          {me.members.map((m) => (
-            <div key={m.user_id} className="row small nowrap-row">
-              <span className="grow">{m.name}{m.is_coordinator && <span className="badge info" style={{ marginLeft: 6 }}>koordinator</span>}</span>
-              <span className="muted">{m.role_name || 'Belum memilih peran'}</span>
-              {me.is_coordinator && m.user_id !== user.id && !m.is_coordinator && <TempPassword member={m} />}
-            </div>
-          ))}
+          <div className="member-list">
+            {me.members.map((m) => (
+              <div key={m.user_id} className="member-row">
+                <div className="grow">
+                  <div className="small strong">{m.name}{m.is_coordinator && <span className="badge info" style={{ marginLeft: 6 }}>koordinator</span>}</div>
+                  <div className="tiny muted">{m.role_name || 'Belum memilih peran'}</div>
+                </div>
+                {me.is_coordinator && m.user_id !== user.id && !m.is_coordinator && <TempPassword member={m} />}
+              </div>
+            ))}
+          </div>
         </div>
         {me.invite && <InviteShare invite={me.invite} />}
         <div className="tiny muted">Untuk pindah tim atau mengganti peran, hubungi admin.</div>
@@ -258,7 +264,7 @@ function OpenExercises({ canApply, coordinator }) {
       {loading && !data ? <Loading /> : !data || data.length === 0 ? <Empty>Belum ada pelatihan yang dipublikasikan.</Empty> : (
         <div className="feed">
           {data.map((e) => (
-            <div key={e.id} className="feed-item" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <div key={e.id} className="feed-item" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div className="grow" style={{ minWidth: 220 }}>
                 <div className="row"><strong>{e.title}</strong><StatusPill status={e.status} /></div>
                 <div className="small muted">

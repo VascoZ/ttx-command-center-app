@@ -117,7 +117,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 @media (max-width: 600px) {
   .g2, .g3, .g4 { grid-template-columns: minmax(0, 1fr); }
+  /* kartu angka tetap dua kolom di ponsel: empat kartu besar bertumpuk memakan satu layar penuh */
+  .g4.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g4.kpis .kpi { padding: 10px 12px; }
+  .g4.kpis .kpi .value { font-size: 22px; }
 }
+.member-list { display: flex; flex-direction: column; }
+.member-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.member-row:first-child { border-top: none; }
+/* daftar periksa dalam beberapa kolom agar tidak menjadi satu kolom panjang dengan ruang kosong di kanan */
+.checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 20px; }
+.checklist > span { display: flex; gap: 8px; align-items: flex-start; }
+.checklist > span svg { flex-shrink: 0; margin-top: 2px; }
 .split { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .split > .main-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .split > .side-col { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -138,11 +149,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .nav-link svg { flex-shrink: 0; }
 .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.sidebar-user { display: flex; align-items: center; gap: 4px; }
+.sidebar-user .nav-link { flex: 1; min-width: 0; }
+.sidebar-status { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { display: none; }
 .page { padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 18px; max-width: 1600px; width: 100%; }
 .page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .page-head > .grow p { color: var(--muted); margin-top: 4px; }
+/* di ponsel judul halaman memakai lebar penuh; tombol aksi turun ke baris berikutnya */
+@media (max-width: 600px) {
+  .page-head > .grow { flex-basis: 100%; }
+}
+/* baris daftar yang bisa turun ke bawah di layar sempit (pengganti tabel kecil) */
+.list-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.list-row:first-child { border-top: none; }
+.list-row > .grow { min-width: 200px; }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
   /* visibility: hidden mengeluarkan tautan sidebar yang tertutup dari urutan Tab */
@@ -228,6 +250,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 500; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
 .table tr:first-child td { border-top: none; }
+/* Di dalam tabel, label peran tampil sebagai teks bertitik warna (tanpa kotak berbingkai)
+   agar tidak pecah jadi dua baris dan membuat setiap baris tinggi. */
+.table .chip { border: none; background: transparent; padding: 0; border-radius: 0; font-size: 13px; align-items: baseline; }
+.table .chip .dot { transform: translateY(1px); }
+.table .select { min-width: 150px; }
+.table td.actions { white-space: nowrap; text-align: right; }
+.table td.actions .btn { vertical-align: middle; }
 .table tr.clickable { cursor: pointer; }
 .table tr.clickable:hover td { background: var(--panel-2); }
 .table tr.highlight td { background: var(--accent-soft); }
@@ -278,9 +307,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .loading-page { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 60px; color: var(--muted); }
 
 /* exercise header */
-.ex-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--bg-2); position: sticky; top: 0; z-index: 30; }
+.ex-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--bg-2); position: sticky; top: 0; z-index: 30; }
 @media (max-width: 860px) { .ex-header { top: 53px; padding: 10px 16px; } }
-.clock { display: flex; gap: 18px; font-family: var(--mono); }
+.clock { display: flex; gap: 18px; font-family: var(--mono); flex-wrap: wrap; }
+/* di ponsel: jam simulasi tetap besar, nilai lain lebih kecil, dan header tidak lengket agar tidak menutupi setengah layar */
+@media (max-width: 600px) {
+  .ex-header { position: static; }
+  .clock { gap: 6px 16px; width: 100%; }
+  .clock .val { font-size: 16px; }
+  .clock .val.sim { font-size: 20px; }
+  .ex-header .row.no-print { width: 100%; }
+}
 .clock .lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
 .clock .val { font-size: 20px; font-weight: 500; }
 .clock .val.sim { color: var(--accent); }

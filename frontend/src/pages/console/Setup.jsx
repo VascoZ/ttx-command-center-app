@@ -112,9 +112,9 @@ function PublishCard({ ex }) {
     if (r) toast({ title: enabled ? 'Terima otomatis dinyalakan' : 'Terima otomatis dimatikan', body: enabled && r.accepted ? `${r.accepted} lamaran yang menunggu langsung diterima.` : undefined, kind: 'good' });
   };
   return (
-    <div className="card card-pad row">
-      <Icon name={published ? 'check' : 'eye'} />
-      <div className="grow">
+    <div className="card card-pad row start">
+      <span style={{ marginTop: 2, color: published ? 'var(--good-text)' : 'var(--muted)' }}><Icon name={published ? 'check' : 'eye'} /></span>
+      <div className="grow" style={{ minWidth: 240 }}>
         <div className="strong">{published ? 'Dipublikasikan: peserta dapat melamar' : 'Belum dipublikasikan'}</div>
         <div className="small muted">
           {published
@@ -322,13 +322,17 @@ function RolesCard({ ex }) {
         <button className="btn btn-sm btn-primary" onClick={() => setEdit({ color: '#4C9AFF' })}><Icon name="plus" /> Peran kustom</button>
       </div>
       <div className="card-body col">
-        <div className="row">
-          <select className="select grow" value={presetId} onChange={(e) => setPresetId(e.target.value)} aria-label="Preset peran">
-            <option value="">Terapkan preset…</option>
+        <div className="col tight">
+          <select className="select" value={presetId} onChange={(e) => setPresetId(e.target.value)} aria-label="Preset peran">
+            <option value="">Terapkan preset peran…</option>
             {(presets.data || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button className="btn" disabled={!presetId || busy} onClick={() => apply(false)}>Tambahkan</button>
-          <button className="btn btn-ghost" disabled={!presetId || busy} onClick={() => apply(true)}>Ganti semua</button>
+          {presetId && (
+            <div className="row">
+              <button className="btn btn-sm" disabled={busy} onClick={() => apply(false)}>Tambahkan ke peran</button>
+              <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => apply(true)}>Ganti semua peran</button>
+            </div>
+          )}
         </div>
         {ex.roles.length === 0 ? <Empty>Belum ada peran. Terapkan preset atau buat peran kustom.</Empty> : (
           <div className="col tight">
@@ -478,7 +482,7 @@ function ObjectivesCard({ ex }) {
             <span className="mono muted" style={{ paddingTop: 8 }}>{i + 1}.</span>
             <div className="grow col tight">
               <input className="input" defaultValue={o.title} aria-label="Judul objective" onBlur={(e) => e.target.value !== o.title && run(() => api.put(`/exercise-objectives/${o.id}`, { title: e.target.value, description: o.description }))} />
-              <input className="input small" defaultValue={o.description || ''} placeholder="Deskripsi / kriteria" aria-label="Deskripsi objective" onBlur={(e) => e.target.value !== (o.description || '') && run(() => api.put(`/exercise-objectives/${o.id}`, { title: o.title, description: e.target.value }))} />
+              <textarea className="textarea small" rows={2} style={{ minHeight: 0 }} defaultValue={o.description || ''} placeholder="Deskripsi atau kriteria keberhasilan" aria-label="Deskripsi objective" onBlur={(e) => e.target.value !== (o.description || '') && run(() => api.put(`/exercise-objectives/${o.id}`, { title: o.title, description: e.target.value }))} />
             </div>
             <button className="btn btn-ghost icon-btn" aria-label="Hapus objective" onClick={async () => (await confirm(`Hapus objective "${o.title}"?`, { danger: true, confirmLabel: 'Hapus' })) && run(() => api.del(`/exercise-objectives/${o.id}`))}><Icon name="trash" /></button>
           </div>
@@ -505,7 +509,7 @@ export default function Setup({ ex }) {
     <div className="stack">
       <div className="card card-pad">
         <h2>Daftar periksa sebelum mulai</h2>
-        <div className="col tight mt">
+        <div className="checklist mt">
           <span className="row"><Icon name={ex.published_at ? 'check' : 'alert'} /> {ex.published_at ? 'Latihan dipublikasikan' : 'Latihan belum dipublikasikan'}</span>
           <span className="row"><Icon name={players ? 'check' : 'alert'} /> {players} peserta (player) terdaftar</span>
           <span className="row"><Icon name={players && ready === players ? 'check' : 'alert'} /> {ready}/{players} peserta menyatakan siap{players && ready < players ? '. Latihan baru bisa dimulai setelah semua siap.' : ''}</span>
@@ -515,20 +519,21 @@ export default function Setup({ ex }) {
           <span className="row"><Icon name={unassigned ? 'alert' : 'check'} /> {unassigned ? `${unassigned} peserta belum punya peran player` : 'Semua peserta punya peran'}</span>
           <span className="row"><Icon name={noTeam ? 'alert' : 'check'} /> {noTeam ? `${noTeam} peserta belum masuk tim` : 'Semua peserta punya tim'}</span>
           <span className="row"><Icon name={ex.members.some((m) => m.role === 'evaluator') ? 'check' : 'alert'} /> {ex.members.filter((m) => m.role === 'evaluator').length} evaluator</span>
-          <span className="small muted mt-s">Inject dikelola di tab Live → Timeline inject.</span>
         </div>
+        <div className="small muted mt">Inject dikelola di tab Live, bagian Timeline inject.</div>
       </div>
       <PublishCard ex={ex} />
+      {/* kolom lebar untuk isian panjang (tabel peserta, objective, info latihan); kolom samping untuk daftar peran */}
       <div className="split">
         <div className="main-col">
           <ApplicationsCard ex={ex} />
           <CoverageCard ex={ex} />
           <MembersCard ex={ex} />
+          <ObjectivesCard ex={ex} />
           <InfoCard ex={ex} />
         </div>
         <div className="side-col">
           <RolesCard ex={ex} />
-          <ObjectivesCard ex={ex} />
         </div>
       </div>
       <div className="small muted">Perubahan tersimpan langsung dan tersinkron ke semua peserta.</div>

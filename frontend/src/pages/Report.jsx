@@ -227,7 +227,7 @@ export default function Report() {
         </div>
       </div>
 
-      <div className="grid g4">
+      <div className="grid g4 kpis">
         <Kpi label="Inject dijawab" value={`${s.injects_answered}/${s.injects_requiring_response}`} />
         <Kpi label="Tingkat respons" value={s.response_rate} unit="%" />
         <Kpi label="Rata-rata waktu respons" value={s.avg_response_min} unit="menit" />
